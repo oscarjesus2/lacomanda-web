@@ -3,6 +3,8 @@ import { Usuario } from "./usuario.models";
 export class Session {
   public Token:        string;
   public RefreshToken: string;
+  /** Fecha UTC calculada a partir de refresh_expires_in, cuando está disponible. */
+  public RefreshTokenExpiraEnUtc?: number;
   public User:         Usuario;
   public Ip:           string;
   public TenantID:     string;

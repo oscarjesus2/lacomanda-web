@@ -14,9 +14,7 @@ import { MatDialog } from '@angular/material/dialog';
 import { Observable, throwError } from 'rxjs';
 import {
   catchError,
-  finalize,
   map,
-  shareReplay,
   switchMap,
   tap
 } from 'rxjs/operators';
@@ -24,7 +22,7 @@ import {
 import Swal from 'sweetalert2';
 
 import { StorageService } from '../services/storage.service';
-import { KeycloakAuthService } from '../services/auth/keycloak-auth.service';
+import { RenovacionSesionService, sesionInvalidada } from '../services/auth/renovacion-sesion.service';
 import { NotificationService } from '../services/notification.service';
 import { NgxSpinnerService } from 'ngx-spinner';
 import { BackendStatusService } from '../services/backend-status.service';
@@ -52,12 +50,6 @@ interface ApiErrorResponse {
 })
 export class ApiRequestInterceptor implements HttpInterceptor {
 
-  /**
-   * Una sola petición de refresh compartida entre todas las solicitudes
-   * que reciban 401 simultáneamente.
-   */
-  private refreshRequest$: Observable<string> | null = null;
-
   /** Evita mostrar varios avisos cuando las cargas iniciales fallan a la vez. */
   private subscriptionBlockDialogOpen = false;
 
@@ -81,7 +73,7 @@ export class ApiRequestInterceptor implements HttpInterceptor {
 
   constructor(
     private storageService: StorageService,
-    private keycloakAuth: KeycloakAuthService,
+    private renovacionSesion: RenovacionSesionService,
     private dialog: MatDialog,
     private notificationService: NotificationService,
     private spinnerService: NgxSpinnerService,
@@ -259,43 +251,17 @@ export class ApiRequestInterceptor implements HttpInterceptor {
       return throwError(() => new Error('La sesión ha expirado.'));
     }
 
-    if (!this.refreshRequest$) {
-      const realm =
-        this.storageService.getCurrentSession()?.TenantID ?? '';
-
-      this.refreshRequest$ = this.keycloakAuth
-        .refresh(refreshToken, realm)
-        .pipe(
-          map(response => {
-            this.storageService.updateToken(
-              response.access_token,
-              response.refresh_token
-            );
-
-            return response.access_token;
-          }),
-
-          catchError(error => {
-            this.forceLogout();
-            return throwError(() => error);
-          }),
-
-          finalize(() => {
-            this.refreshRequest$ = null;
-          }),
-
-          /*
-           * Todas las peticiones que reciban 401 mientras se renueva
-           * el token compartirán el mismo resultado.
-           */
-          shareReplay({
-            bufferSize: 1,
-            refCount: false
-          })
-        );
-    }
-
-    return this.refreshRequest$.pipe(
+    return this.renovacionSesion.renovar().pipe(
+      catchError(error => {
+        this.spinnerService.hide();
+        if (sesionInvalidada(error)) {
+          this.notificationService.showWarning('Tu sesión ha finalizado. Inicia sesión nuevamente.');
+          this.forceLogout();
+        } else {
+          this.notificationService.showWarning('No se pudo renovar la sesión. Comprueba la conexión e inténtalo de nuevo.');
+        }
+        return throwError(() => error);
+      }),
       switchMap(() => {
         const retryRequest = this.addAuthHeaders(request);
 

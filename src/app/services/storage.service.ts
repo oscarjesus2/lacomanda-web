@@ -4,11 +4,14 @@ import { Session } from '../models/session.models';
 import { Usuario } from '../models/usuario.models';
 import { KeycloakAuthService } from './auth/keycloak-auth.service';
 import { LicenciaTenantService } from './licencia-tenant.service';
+import { BehaviorSubject } from 'rxjs';
 
 @Injectable({ providedIn: 'root' })
 export class StorageService {
   private readonly store = localStorage;
   private currentSession: Session | null = null;
+  private readonly sesionSubject = new BehaviorSubject<Session | null>(null);
+  readonly sesion$ = this.sesionSubject.asObservable();
 
   constructor(
     private router: Router,
@@ -16,6 +19,7 @@ export class StorageService {
     private injector: Injector,
   ) {
     this.currentSession = this.loadSessionData();
+    this.sesionSubject.next(this.currentSession);
   }
 
   // ── Sesión ────────────────────────────────────────────────────────────────
@@ -33,6 +37,7 @@ export class StorageService {
 
     this.currentSession = session;
     this.store.setItem('currentSession', JSON.stringify(session));
+    this.sesionSubject.next(session);
   }
 
   loadSessionData(): Session | null {
@@ -47,6 +52,7 @@ export class StorageService {
   removeCurrentSession(): void {
     this.store.removeItem('currentSession');
     this.currentSession = null;
+    this.sesionSubject.next(null);
     this.injector.get(LicenciaTenantService).invalidar();
   }
 
@@ -61,11 +67,15 @@ export class StorageService {
   }
 
   /** Actualiza el access_token (y opcionalmente el refresh_token) en la sesión persistida. */
-  updateToken(accessToken: string, refreshToken?: string): void {
+  updateToken(accessToken: string, refreshToken?: string, refreshExpiresIn?: number): void {
     if (!this.currentSession) return;
     this.currentSession.Token = accessToken;
     if (refreshToken) this.currentSession.RefreshToken = refreshToken;
+    this.currentSession.RefreshTokenExpiraEnUtc = Number.isFinite(refreshExpiresIn) && refreshExpiresIn > 0
+      ? Date.now() + refreshExpiresIn * 1000
+      : undefined;
     this.store.setItem('currentSession', JSON.stringify(this.currentSession));
+    this.sesionSubject.next(this.currentSession);
   }
 
   // ── Usuario / extras ──────────────────────────────────────────────────────
