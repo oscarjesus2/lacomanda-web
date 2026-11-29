@@ -258,6 +258,7 @@ export class VentaComponent implements OnInit, AfterViewInit, OnDestroy {
   /** Bloquea las acciones de venta hasta completar sus datos iniciales. */
   cargandoDatosOperacion = true;
   private cargaMesasInicialSubscription?: Subscription;
+  private componenteDestruido = false;
   /** Array de 21 items para skeleton grid (3 filas × 7 col) */
   readonly skeletonItems = Array(21).fill(0);
   /** true cuando la carga inicial falló (backend caído) */
@@ -565,6 +566,7 @@ export class VentaComponent implements OnInit, AfterViewInit, OnDestroy {
 
   
   ngOnDestroy() {
+    this.componenteDestruido = true;
     this.cargaMesasInicialSubscription?.unsubscribe();
     this.solicitudesMesaSubscription?.unsubscribe();
     this.solicitudesAutorizacionSubscription.unsubscribe();
@@ -907,19 +909,11 @@ export class VentaComponent implements OnInit, AfterViewInit, OnDestroy {
     });
 
     this.enterFullScreen();
-    if (this.deviceCapabilities.requiresLocalPrintBridge()) {
-      // Sin impresion directa la caja sigue operativa: los tickets salen por el
-      // dialogo del navegador y el banner avisa de que falta configurarla.
-      const impresion = await this.estadoImpresion.comprobar();
-      if (impresion.disponible) {
-        // El programa instalado es el agente principal. Mientras aun no exista,
-        // esta sesion de venta funciona como respaldo para pedidos de moviles/QR.
-        const agenteInstalado = await this.agenteImpresionLocal
-          .configurarSiEstaInstalado();
-        if (!agenteInstalado) {
-          await this.agenteImpresionPedidos.iniciar();
-        }
-      }
+    if (this.isModoMozo) {
+      // La conexión de impresión no debe retrasar la consulta del turno.
+      void this.inicializarImpresion();
+    } else {
+      await this.inicializarImpresion();
     }
     this.spinnerService.show();
     this.headerService.hideHeader();
@@ -1057,6 +1051,23 @@ export class VentaComponent implements OnInit, AfterViewInit, OnDestroy {
     } catch (error) {
       this.spinnerService.hide();
       this.errorCargaInicial = true;
+    }
+  }
+
+  private async inicializarImpresion(): Promise<void> {
+    if (!this.deviceCapabilities.requiresLocalPrintBridge()) return;
+
+    try {
+      const impresion = await this.estadoImpresion.comprobar();
+      if (!impresion.disponible || this.componenteDestruido) return;
+
+      // Si no hay agente instalado, esta sesión respalda la impresión de móviles/QR.
+      const agenteInstalado = await this.agenteImpresionLocal.configurarSiEstaInstalado();
+      if (!agenteInstalado && !this.componenteDestruido) {
+        await this.agenteImpresionPedidos.iniciar();
+      }
+    } catch (error) {
+      console.warn('No se pudo inicializar la impresión de esta estación.', error);
     }
   }
 
