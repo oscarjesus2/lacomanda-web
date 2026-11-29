@@ -50,7 +50,7 @@ import { DialogMenuComponent } from 'src/app/components/dialog-menu/dialog-menu.
 import { PedidoComplemento } from 'src/app/models/pedidocomplemento.models';
 import { ImpresionDTO } from 'src/app/interfaces/impresionDTO.interface';
 // import { QzTrayV224Service } from 'src/app/services/qz-tray-v224.service';
-import { finalize, firstValueFrom, forkJoin, lastValueFrom, Subscription } from 'rxjs';
+import { finalize, firstValueFrom, forkJoin, lastValueFrom, shareReplay, Subscription } from 'rxjs';
 import { UsuarioService } from 'src/app/services/usuario.service';
 import { DialogMTextComponent } from 'src/app/components/dialog-mtext/dialog-mtext.component';
 import { AnularProductoYComplementoDTO } from 'src/app/interfaces/anularProductoYComplementoDTO.interface';
@@ -255,6 +255,9 @@ export class VentaComponent implements OnInit, AfterViewInit, OnDestroy {
 
   /** true mientras los datos iniciales no han terminado de cargarse */
   isLoadingEspacios: boolean = true;
+  /** Bloquea las acciones de venta hasta completar sus datos iniciales. */
+  cargandoDatosOperacion = true;
+  private cargaMesasInicialSubscription?: Subscription;
   /** Array de 21 items para skeleton grid (3 filas × 7 col) */
   readonly skeletonItems = Array(21).fill(0);
   /** true cuando la carga inicial falló (backend caído) */
@@ -562,6 +565,7 @@ export class VentaComponent implements OnInit, AfterViewInit, OnDestroy {
 
   
   ngOnDestroy() {
+    this.cargaMesasInicialSubscription?.unsubscribe();
     this.solicitudesMesaSubscription?.unsubscribe();
     this.solicitudesAutorizacionSubscription.unsubscribe();
     this.headerService.showHeader(); // Mostrar el header al salir
@@ -928,19 +932,52 @@ export class VentaComponent implements OnInit, AfterViewInit, OnDestroy {
           this.turnoAbierto = data.Data;
           this.iniciarSolicitudesMesaEnTiempoReal();
 
-          // Aquí se ejecutan los demás servicios en paralelo una vez que se ha obtenido el turno abierto
+          // Las respuestas se comparten para mostrar las mesas sin repetir peticiones.
+          const espacios$ = this.espaciosService.GetAllEspaciosConPedidos().pipe(shareReplay({ bufferSize: 1, refCount: true }));
+          const ambientes$ = this.ambienteService.getAllAmbiente().pipe(shareReplay({ bufferSize: 1, refCount: true }));
+          const canales$ = this.cajaService.getCanalesVentaByCaja(data.Data.IdCaja).pipe(shareReplay({ bufferSize: 1, refCount: true }));
+
+          if (this.isModoMozo) {
+            this.cargaMesasInicialSubscription = forkJoin({
+              espacios: espacios$,
+              ambientes: ambientes$,
+              canales: canales$,
+            }).subscribe({
+              next: ({ espacios, ambientes, canales }) => {
+                // Si la caja no permite mesas, se respeta el canal de la carga completa.
+                if (canales.length > 0 && !canales.some(canal => canal.IdCanalVenta === this.canalVentaEnum.ESPACIO)) {
+                  return;
+                }
+                this.listaEspaciosTotal = espacios.Data;
+                this.listAmbiente = ambientes.Data;
+                this.userLoged = {
+                  id: this.storageService.getCurrentSession().User.IdEmpleado,
+                  username: this.storageService.getCurrentSession().User.NombreUsuario,
+                };
+                const ambiente = this.listAmbiente.find(item => item.Estado == 1);
+                if (ambiente) this.MostrarEspacios_x_Ambiente(ambiente);
+                this.MostrarOcultarPanelEspacio = true;
+                this.isLoadingEspacios = false;
+                this.spinnerService.hide();
+              },
+              // La carga completa muestra el error y ofrece reintentar.
+              error: () => {},
+            });
+          }
+
+          // El resto de la información se carga simultáneamente.
           forkJoin({
             listProductoVenta: this.productService.getProductosParaVenta(this.storageService.getCurrentIP()),
             listProductosTablero: this.productService.getAllProductosTablero(),
-            listaEspaciosTotal: this.espaciosService.GetAllEspaciosConPedidos(),
+            listaEspaciosTotal: espacios$,
             responsePedidos: this.pedidoService.ObtenerPedidosByIdTurno(this.turnoAbierto.IdTurno),
             responseEmpleados: this.empleadoService.getAllEmpleados(),
-            listAmbiente: this.ambienteService.getAllAmbiente(),
+            listAmbiente: ambientes$,
             listFamilia: this.familiaService.getFamilias(),
             listSubFamilia: this.familiaService.getSubFamilias(),
             listObservacion: this.observacionService.getAllObservacion(),
             responseSocioNegocio: this.socioNegocioService.getSocioNegocios(),
-            responseTipoPedidos: this.cajaService.getCanalesVentaByCaja(data.Data.IdCaja),
+            responseTipoPedidos: canales$,
             cajaDatos: this.cajaService.getCaja(data.Data.IdCaja),
             tiposDocumentoCaja: this.cajaService.getTipoDocumentoByCaja(data.Data.IdCaja),
           }).subscribe(results => {
@@ -995,12 +1032,15 @@ export class VentaComponent implements OnInit, AfterViewInit, OnDestroy {
             // Mostrar panel de espacio
             this.MostrarOcultarPanelEspacio = true;
             this.isLoadingEspacios = false;
+            this.cargandoDatosOperacion = false;
             // Ocultar spinner
             this.spinnerService.hide();
           }, () => {
             // Error en la carga inicial (generalmente backend caído)
+            this.cargaMesasInicialSubscription?.unsubscribe();
             this.spinnerService.hide();
             this.isLoadingEspacios = false;
+            this.cargandoDatosOperacion = false;
             this.errorCargaInicial = true;
           });
 
