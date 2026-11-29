@@ -65,6 +65,8 @@ export class QzTrayV224Service {
   private impresorasInstaladas = new Map<string, string>();
   private cargaImpresorasInstaladas?: Promise<void>;
   private impresorasCargadas = false;
+  /** Comparte el intento de conexión entre las operaciones de esta sesión. */
+  private conexionEnCurso?: Promise<void>;
 
   private readonly confianzaSubject = new BehaviorSubject<boolean | null>(null);
   /**
@@ -143,6 +145,24 @@ export class QzTrayV224Service {
   }
 
   async connect(): Promise<void> {
+    if (this.conexionEnCurso) {
+      return this.conexionEnCurso;
+    }
+
+    if (qz.websocket.isActive()) return;
+
+    const conexion = this.establecerConexion();
+    this.conexionEnCurso = conexion;
+    try {
+      await conexion;
+    } finally {
+      if (this.conexionEnCurso === conexion) {
+        this.conexionEnCurso = undefined;
+      }
+    }
+  }
+
+  private async establecerConexion(): Promise<void> {
     if (!qz.websocket.isActive()) {
       try {
         const digitalCertificate = await this.loadDigitalCertificateKey(); // Esperar a que se cargue el certificado
