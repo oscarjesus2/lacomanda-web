@@ -128,4 +128,105 @@ describe('VentaComponent - carga inicial de mesas', () => {
     expect(component.errorCargaInicial).toBeTrue();
     expect(component.cargandoDatosOperacion).toBeFalse();
   });
+
+  it('carga el turno y las mesas de mozo mientras la comprobación de impresión sigue pendiente', async () => {
+    configurar(true);
+    const c = component as any;
+    let terminarImpresion!: (estado: { disponible: boolean }) => void;
+    const impresion = new Promise<{ disponible: boolean }>(resolve => terminarImpresion = resolve);
+    const configurarAgente = jasmine.createSpy().and.resolveTo(false);
+    const iniciarRespaldo = jasmine.createSpy().and.resolveTo();
+    c.deviceCapabilities.requiresLocalPrintBridge = () => true;
+    c.estadoImpresion = { comprobar: () => impresion };
+    c.agenteImpresionLocal = { configurarSiEstaInstalado: configurarAgente };
+    c.agenteImpresionPedidos = { iniciar: iniciarRespaldo };
+
+    await component.ngOnInit();
+    completarMesas();
+    completar(productos, []);
+    expect(component.isLoadingEspacios).toBeFalse();
+    expect(component.cargandoDatosOperacion).toBeFalse();
+    expect(configurarAgente).not.toHaveBeenCalled();
+
+    terminarImpresion({ disponible: true });
+    await impresion;
+    await Promise.resolve();
+    expect(configurarAgente).toHaveBeenCalledTimes(1);
+    expect(iniciarRespaldo).toHaveBeenCalledTimes(1);
+  });
+
+  it('no detiene la carga de mozo si falla la inicialización de impresión', async () => {
+    configurar(true);
+    const c = component as any;
+    c.deviceCapabilities.requiresLocalPrintBridge = () => true;
+    c.estadoImpresion = { comprobar: () => Promise.reject(new Error('Sin impresión')) };
+    spyOn(console, 'warn');
+
+    await component.ngOnInit();
+    completarMesas();
+    completar(productos, []);
+    expect(component.isLoadingEspacios).toBeFalse();
+    expect(component.cargandoDatosOperacion).toBeFalse();
+    expect(component.errorCargaInicial).not.toBeTrue();
+    expect(console.warn).toHaveBeenCalled();
+  });
+
+  it('conserva el agente instalado sin iniciar el respaldo web', async () => {
+    configurar(true);
+    const c = component as any;
+    const iniciarRespaldo = jasmine.createSpy().and.resolveTo();
+    c.deviceCapabilities.requiresLocalPrintBridge = () => true;
+    c.estadoImpresion = { comprobar: () => Promise.resolve({ disponible: true }) };
+    c.agenteImpresionLocal = { configurarSiEstaInstalado: () => Promise.resolve(true) };
+    c.agenteImpresionPedidos = { iniciar: iniciarRespaldo };
+
+    await c.inicializarImpresion();
+    expect(iniciarRespaldo).not.toHaveBeenCalled();
+  });
+
+  it('no intenta configurar la impresión local en un dispositivo sin puente local', async () => {
+    configurar(true);
+    const c = component as any;
+    const comprobar = jasmine.createSpy().and.resolveTo({ disponible: true });
+    c.estadoImpresion = { comprobar };
+
+    await c.inicializarImpresion();
+    expect(comprobar).not.toHaveBeenCalled();
+  });
+
+  it('no arranca el agente de respaldo cuando se sale antes de completar la comprobación', async () => {
+    configurar(true);
+    const c = component as any;
+    let terminarImpresion!: (estado: { disponible: boolean }) => void;
+    const impresion = new Promise<{ disponible: boolean }>(resolve => terminarImpresion = resolve);
+    const configurarAgente = jasmine.createSpy().and.resolveTo(false);
+    c.deviceCapabilities.requiresLocalPrintBridge = () => true;
+    c.estadoImpresion = { comprobar: () => impresion };
+    c.agenteImpresionLocal = { configurarSiEstaInstalado: configurarAgente };
+    c.solicitudesAutorizacionSubscription = { unsubscribe: () => {} };
+    c.headerService.showHeader = () => {};
+
+    await component.ngOnInit();
+    component.ngOnDestroy();
+    terminarImpresion({ disponible: true });
+    await impresion;
+    await Promise.resolve();
+    expect(configurarAgente).not.toHaveBeenCalled();
+  });
+
+  it('conserva la espera de impresión antes de consultar el turno en caja', async () => {
+    configurar(false);
+    const c = component as any;
+    let terminarImpresion!: (estado: { disponible: boolean }) => void;
+    const impresion = new Promise<{ disponible: boolean }>(resolve => terminarImpresion = resolve);
+    const consultarTurno = spyOn(c.TurnoService, 'ObtenerTurnoByIP').and.callThrough();
+    c.deviceCapabilities.requiresLocalPrintBridge = () => true;
+    c.estadoImpresion = { comprobar: () => impresion };
+
+    const inicio = component.ngOnInit();
+    expect(consultarTurno).not.toHaveBeenCalled();
+    terminarImpresion({ disponible: false });
+    await inicio;
+    expect(consultarTurno).toHaveBeenCalledTimes(1);
+  });
 });
