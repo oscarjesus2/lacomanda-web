@@ -3494,6 +3494,11 @@ mat-table.dialog-table--xwide mat-header-cell {
   }
 }
 
+/* Los avisos que requieren una decisión deben quedar sobre los indicadores de carga. */
+body > .swal2-container {
+  z-index: 2601;
+}
+
 /* Contenido tabular usado dentro de SweetAlert. */
 .swal-data-table {
   width: 100%;

@@ -16,6 +16,7 @@ describe('VentaComponent - carga inicial de mesas', () => {
   let suscribirEspacios: jasmine.Spy;
   let suscribirAmbientes: jasmine.Spy;
   let suscribirCanales: jasmine.Spy;
+  let cerrarIndicador: jasmine.Spy;
 
   function completar<T>(subject: Subject<T>, value: T): void {
     subject.next(value);
@@ -25,6 +26,8 @@ describe('VentaComponent - carga inicial de mesas', () => {
   function configurar(modoMozo: boolean): void {
     component = Object.create(VentaComponent.prototype) as VentaComponent;
     const c = component as any;
+    cerrarIndicador = jasmine.createSpy('cerrarIndicador');
+    c.cargaInicialIndicator = { close: cerrarIndicador };
     component.isModoMozo = modoMozo;
     component.canalVentaEnum = CanalVentaEnum;
     component.isLoadingEspacios = true;
@@ -84,10 +87,12 @@ describe('VentaComponent - carga inicial de mesas', () => {
   it('muestra las mesas antes del catálogo y habilita la operación al terminar sin duplicar consultas', async () => {
     configurar(true);
     await component.ngOnInit();
+    expect(cerrarIndicador).not.toHaveBeenCalled();
     completarMesas();
 
     expect(component.isLoadingEspacios).toBeFalse();
     expect(component.cargandoDatosOperacion).toBeTrue();
+    expect(cerrarIndicador).toHaveBeenCalledTimes(1);
     expect(mostrarEspacios).toHaveBeenCalled();
     expect(component.listaEspaciosTotal.length).toBe(1);
     expect(cargarEspacios).toHaveBeenCalledTimes(1);
@@ -99,6 +104,7 @@ describe('VentaComponent - carga inicial de mesas', () => {
 
     completar(productos, []);
     expect(component.cargandoDatosOperacion).toBeFalse();
+    expect(cerrarIndicador).toHaveBeenCalledTimes(1);
     expect(component.errorCargaInicial).not.toBeTrue();
   });
 
@@ -108,6 +114,9 @@ describe('VentaComponent - carga inicial de mesas', () => {
     completarMesas(CanalVentaEnum.DELIVERY);
     expect(component.isLoadingEspacios).toBeTrue();
     expect(mostrarEspacios).not.toHaveBeenCalled();
+    expect(cerrarIndicador).not.toHaveBeenCalled();
+    completar(productos, []);
+    expect(cerrarIndicador).toHaveBeenCalledTimes(1);
   });
 
   it('mantiene la carga original de caja hasta completar todos los datos', async () => {
@@ -127,6 +136,41 @@ describe('VentaComponent - carga inicial de mesas', () => {
     productos.error(new Error('Sin conexión'));
     expect(component.errorCargaInicial).toBeTrue();
     expect(component.cargandoDatosOperacion).toBeFalse();
+  });
+
+  it('cierra el indicador y muestra la pantalla sin turno', async () => {
+    configurar(true);
+    (component as any).TurnoService.ObtenerTurnoByIP = () => of({ Data: null });
+
+    await component.ngOnInit();
+
+    expect(component.sinTurno).toBeTrue();
+    expect(cerrarIndicador).toHaveBeenCalledTimes(1);
+  });
+
+  it('cierra el indicador si falla la consulta del turno', async () => {
+    configurar(true);
+    const turno = new Subject<any>();
+    (component as any).TurnoService.ObtenerTurnoByIP = () => turno;
+    await component.ngOnInit();
+    expect(cerrarIndicador).not.toHaveBeenCalled();
+
+    turno.error(new Error('Sin conexión'));
+
+    expect(component.errorCargaInicial).toBeTrue();
+    expect(cerrarIndicador).toHaveBeenCalledTimes(1);
+  });
+
+  it('cierra el indicador si se abandona el módulo durante la carga', async () => {
+    configurar(true);
+    const c = component as any;
+    c.solicitudesAutorizacionSubscription = { unsubscribe: () => {} };
+    c.headerService.showHeader = () => {};
+    await component.ngOnInit();
+
+    component.ngOnDestroy();
+
+    expect(cerrarIndicador).toHaveBeenCalledTimes(1);
   });
 
   it('carga el turno y las mesas de mozo mientras la comprobación de impresión sigue pendiente', async () => {

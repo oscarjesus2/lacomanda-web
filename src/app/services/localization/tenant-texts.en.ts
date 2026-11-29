@@ -151,8 +151,9 @@ export const EN_TEXTS = {
   loadingRestaurantTitle: 'Loading the restaurant',
   loadingRestaurantMessage:
     'We are checking the configuration before you enter.',
-  openingWorkspaceTitle: 'All set',
+  openingWorkspaceTitle: 'Preparing your workspace',
   openingWorkspaceMessage: 'We are opening your workspace.',
+  loadingStationMessage: 'We are loading the information for your station.',
   loginProcessingHint:
     'This may take a few seconds. Do not close this window.',
   forgotPassword: 'Forgot your password?',
