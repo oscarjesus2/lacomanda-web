@@ -90,6 +90,7 @@ import { DeviceCapabilitiesService } from 'src/app/services/device-capabilities.
 import { AgenteImpresionPedidosService } from 'src/app/services/agente-impresion-pedidos.service';
 import { AgenteImpresionLocalService } from 'src/app/services/agente-impresion-local.service';
 import { EstadoImpresionService } from 'src/app/services/estado-impresion.service';
+import { ProcessingIndicatorHandle, ProcessingIndicatorService } from 'src/app/services/processing-indicator.service';
 import { LicenciaTenantService } from 'src/app/services/licencia-tenant.service';
 import { CARACTERISTICAS_LICENCIA } from 'src/app/constants/caracteristicas-licencia';
 import { CuotaComprobantesMensuales } from 'src/app/models/licencia-tenant.models';
@@ -259,6 +260,7 @@ export class VentaComponent implements OnInit, AfterViewInit, OnDestroy {
   cargandoDatosOperacion = true;
   private cargaMesasInicialSubscription?: Subscription;
   private componenteDestruido = false;
+  private cargaInicialIndicator?: ProcessingIndicatorHandle;
   /** Array de 21 items para skeleton grid (3 filas × 7 col) */
   readonly skeletonItems = Array(21).fill(0);
   /** true cuando la carga inicial falló (backend caído) */
@@ -491,6 +493,7 @@ export class VentaComponent implements OnInit, AfterViewInit, OnDestroy {
     private agenteImpresionPedidos: AgenteImpresionPedidosService,
     private agenteImpresionLocal: AgenteImpresionLocalService,
     private estadoImpresion: EstadoImpresionService,
+    private processingIndicator: ProcessingIndicatorService,
     private licenciaTenantService: LicenciaTenantService,
     private reservasService: ReservasService,
     private confirmacionImpresionPedidos: ConfirmacionImpresionPedidosService,
@@ -513,6 +516,13 @@ export class VentaComponent implements OnInit, AfterViewInit, OnDestroy {
     this.isAdmin = !!user && (user.IdNivel === NivelUsuarioEnum.Administrador
       || user.IdNivel === NivelUsuarioEnum.Gerente);
     this.isModoMozo = this.router.url.startsWith('/mozo');
+    if (this.isModoMozo) {
+      this.cargaInicialIndicator = this.processingIndicator.begin({
+        title: this.textCatalog.get('openingWorkspaceTitle'),
+        message: this.textCatalog.get('loadingStationMessage'),
+        icon: 'table_restaurant',
+      });
+    }
     console.log(user)
   }
 
@@ -567,6 +577,7 @@ export class VentaComponent implements OnInit, AfterViewInit, OnDestroy {
   
   ngOnDestroy() {
     this.componenteDestruido = true;
+    this.finalizarIndicadorCargaInicial();
     this.cargaMesasInicialSubscription?.unsubscribe();
     this.solicitudesMesaSubscription?.unsubscribe();
     this.solicitudesAutorizacionSubscription.unsubscribe();
@@ -953,6 +964,7 @@ export class VentaComponent implements OnInit, AfterViewInit, OnDestroy {
                 this.MostrarOcultarPanelEspacio = true;
                 this.isLoadingEspacios = false;
                 this.spinnerService.hide();
+                this.finalizarIndicadorCargaInicial();
               },
               // La carga completa muestra el error y ofrece reintentar.
               error: () => {},
@@ -1027,6 +1039,7 @@ export class VentaComponent implements OnInit, AfterViewInit, OnDestroy {
             this.MostrarOcultarPanelEspacio = true;
             this.isLoadingEspacios = false;
             this.cargandoDatosOperacion = false;
+            this.finalizarIndicadorCargaInicial();
             // Ocultar spinner
             this.spinnerService.hide();
           }, () => {
@@ -1036,22 +1049,31 @@ export class VentaComponent implements OnInit, AfterViewInit, OnDestroy {
             this.isLoadingEspacios = false;
             this.cargandoDatosOperacion = false;
             this.errorCargaInicial = true;
+            this.finalizarIndicadorCargaInicial();
           });
 
         } else {
           // Sin turno se conserva la sesión y se muestra la pantalla previa.
           this.spinnerService.hide();
           this.sinTurno = true;
+          this.finalizarIndicadorCargaInicial();
         }
       }, () => {
         this.spinnerService.hide();
         this.errorCargaInicial = true;
+        this.finalizarIndicadorCargaInicial();
       });
 
     } catch (error) {
       this.spinnerService.hide();
       this.errorCargaInicial = true;
+      this.finalizarIndicadorCargaInicial();
     }
+  }
+
+  private finalizarIndicadorCargaInicial(): void {
+    this.cargaInicialIndicator?.close();
+    this.cargaInicialIndicator = undefined;
   }
 
   private async inicializarImpresion(): Promise<void> {

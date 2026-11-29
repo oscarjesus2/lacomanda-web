@@ -152,8 +152,9 @@ export const ES_TEXTS: Record<TenantTextKey, string> = {
   loadingRestaurantTitle: 'Cargando el restaurante',
   loadingRestaurantMessage:
     'Estamos verificando la configuración antes de entrar.',
-  openingWorkspaceTitle: 'Todo listo',
+  openingWorkspaceTitle: 'Preparando tu espacio de trabajo',
   openingWorkspaceMessage: 'Estamos abriendo tu espacio de trabajo.',
+  loadingStationMessage: 'Estamos cargando los datos de tu estación.',
   loginProcessingHint:
     'Puede tardar unos segundos. No cierres esta ventana.',
   forgotPassword: '¿Olvidaste tu contraseña?',
