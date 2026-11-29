@@ -1,7 +1,7 @@
 import { Injectable } from '@angular/core';
 import { HttpClient } from "@angular/common/http";
 import { map, Observable } from 'rxjs';
-import { CajaDto  } from '../models/caja.models';
+import { CajaDetalleDto, CajaDto } from '../models/caja.models';
 import { CanalVenta } from '../models/canalventa.models';
 import { environment } from 'src/environments/environment';
 import { ApiResponse } from '../interfaces/apirResponse.interface';
@@ -20,8 +20,8 @@ export class CajaService {
         return this.http.get<ApiResponse<CajaDto[]>>(`${this.basePath}?incluyeGeneral=${incluyeGeneral}`);
     }
     
-    getCaja(idCaja: number): Observable<ApiResponse<CajaDto>> {
-        return this.http.get<ApiResponse<CajaDto>>(`${this.basePath}/${idCaja}`);
+    getCaja(idCaja: number): Observable<ApiResponse<CajaDetalleDto>> {
+        return this.http.get<ApiResponse<CajaDetalleDto>>(`${this.basePath}/${idCaja}`);
     }
 
     crear(m: CajaDto): Observable<ApiResponse<CajaDto>> {

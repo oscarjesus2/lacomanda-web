@@ -24,3 +24,5 @@ export class CajaDto {
     public PermiteVentaCredito: boolean;
   }
 
+export type CajaDetalleDto = Omit<CajaDto, 'IdCanalesVenta'>;
+
