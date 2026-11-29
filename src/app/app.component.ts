@@ -14,6 +14,7 @@ import { NivelUsuarioEnum } from './enums/enum';
 import { AppUpdateService } from './services/app-update.service';
 import { SolicitudesAutorizacionRealtimeService } from './services/solicitudes-autorizacion-realtime.service';
 import { SesionUsuarioService } from './services/sesion-usuario.service';
+import { AvisoSesionService } from './services/auth/aviso-sesion.service';
 import { SolicitudAutorizacion } from './models/solicitud-autorizacion.models';
 import { Notificar } from './shared/notificaciones';
 import { NotificacionesSistemaService } from './services/notificaciones-sistema.service';
@@ -80,12 +81,14 @@ export class AppComponent implements OnInit, OnDestroy {
     private estadoImpresionService: EstadoImpresionService,
     private solicitudesAutorizacion: SolicitudesAutorizacionRealtimeService,
     private sesionUsuario: SesionUsuarioService,
+    private avisoSesion: AvisoSesionService,
     private notificacionesSistema: NotificacionesSistemaService,
     private notificacionesPush: NotificacionesPushService,
     private cesiaStock: CesiaStockService,
     private dialog: MatDialog,
     private bandeja: BandejaNotificacionesService,
   ) {
+    this.avisoSesion.iniciar();
     this.backendDown$ = this.backendStatusService.isDown$;
     this.bandeja.nuevas$.subscribe(avisos => {
       const alertas = avisos.filter(n => n.CodigoTipo === 'CESIA_STOCK');
@@ -258,6 +261,7 @@ export class AppComponent implements OnInit, OnDestroy {
   }
 
   ngOnDestroy(): void {
+    this.avisoSesion.detener();
     this.appUpdateService.stop();
     this.agenteImpresionPedidos.detener();
     this.estacionSessionRealtime.stop();
