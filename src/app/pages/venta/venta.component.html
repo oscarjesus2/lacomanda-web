@@ -16,7 +16,12 @@
   <h2>{{ 'shiftLookupFailed' | tenantText }}</h2>
   <button mat-stroked-button (click)="reintentarTurno()">{{ 'retry' | tenantText }}</button>
 </section>
+<p *ngIf="isModoMozo && turnoAbierto && !isLoadingEspacios && cargandoDatosOperacion && !errorCargaInicial" role="status">
+  {{ 'loadingSales' | tenantText }}
+</p>
 <div class="container" *ngIf="turnoAbierto"
+     [attr.inert]="isModoMozo && cargandoDatosOperacion && !errorCargaInicial ? '' : null"
+     [attr.aria-busy]="isModoMozo && cargandoDatosOperacion && !errorCargaInicial ? 'true' : null"
      [class.compact-show-catalog]="vistaCompacta === 'catalogo'"
      [class.compact-show-order]="vistaCompacta === 'pedido'">
   <!-- Primera Columna -->
