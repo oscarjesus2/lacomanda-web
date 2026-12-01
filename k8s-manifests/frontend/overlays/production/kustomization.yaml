@@ -15,6 +15,9 @@ resources:
 - taxflow-production-proxy.yaml
 - ccap-code-staging-proxy.yaml
 - ccap-code-production-proxy.yaml
+- reforma-elite-managed-certificate.yaml
+- reforma-elite-staging-proxy.yaml
+- reforma-elite-production-proxy.yaml
 
 images:
   - name: oscar020/frontend

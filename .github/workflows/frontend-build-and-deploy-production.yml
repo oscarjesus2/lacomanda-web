@@ -154,6 +154,12 @@ jobs:
         refresh_proxy \
           ccap-code-staging-proxy \
           k8s-manifests/frontend/overlays/production/ccap-code-staging-proxy.yaml
+        refresh_proxy \
+          reforma-elite-production-proxy \
+          k8s-manifests/frontend/overlays/production/reforma-elite-production-proxy.yaml
+        refresh_proxy \
+          reforma-elite-staging-proxy \
+          k8s-manifests/frontend/overlays/production/reforma-elite-staging-proxy.yaml
 
         kubectl rollout status \
           --namespace frontend-appweb-production \
@@ -179,9 +185,19 @@ jobs:
           --namespace frontend-appweb-production \
           deployment/ccap-code-staging-proxy \
           --timeout=5m
+        kubectl rollout status \
+          --namespace frontend-appweb-production \
+          deployment/reforma-elite-production-proxy \
+          --timeout=5m
+        kubectl rollout status \
+          --namespace frontend-appweb-production \
+          deployment/reforma-elite-staging-proxy \
+          --timeout=5m
         kubectl get certificate wildcard-lacomanda \
           --namespace frontend-appweb-production
         kubectl get managedcertificate ccap-code-managed-tls \
+          --namespace frontend-appweb-production
+        kubectl get managedcertificate reforma-elite-managed-tls \
           --namespace frontend-appweb-production
 
         ASSOCIATION_URL="https://auth.lacomanda.store/.well-known/web-app-origin-association"
