@@ -9,7 +9,7 @@ metadata:
     kubernetes.io/ingress.allow-http: "true"
     kubernetes.io/ingress.global-static-ip-name: "frontend-production-global-ip"
     networking.gke.io/frontend-config: "frontend-frontendconfig"
-    networking.gke.io/managed-certificates: "ccap-code-managed-tls"
+    networking.gke.io/managed-certificates: "ccap-code-managed-tls,reforma-elite-managed-tls"
 spec:
   # TLS por cert-manager para los dominios administrados mediante IONOS.
   tls:
@@ -60,6 +60,36 @@ spec:
                   number: 80
     # CCAP Code vive en su namespace dedicado. El proxy mantiene este Ingress
     # compartido como único punto público de entrada.
+    - host: reformaelite.com
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: reforma-elite-production-proxy
+                port:
+                  number: 80
+    - host: www.reformaelite.com
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: reforma-elite-production-proxy
+                port:
+                  number: 80
+    - host: staging.reformaelite.com
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: reforma-elite-staging-proxy
+                port:
+                  number: 80
     - host: ccap-code.com
       http:
         paths:
