@@ -15,6 +15,7 @@ import { ConfiguracionService } from 'src/app/services/configuracion.service';
 import { DashboardReportesService } from 'src/app/services/dashboard-reportes.service';
 import { TenantTextCatalogService } from 'src/app/services/localization/tenant-text-catalog.service';
 import { DashboardEnfoqueFecha } from 'src/app/models/dashboard-filtro.models';
+import { ExportarReportesOperativosService } from 'src/app/services/exportar-reportes-operativos.service';
 
 @Component({
   selector: 'app-metodos-pago-dashboard',
@@ -29,6 +30,7 @@ export class MetodosPagoDashboardComponent implements AfterViewInit, OnChanges, 
   data?: MetodosPagoDashboard;
   loading = false;
   error = false;
+  exportando = false;
   simboloMoneda = '';
   readonly colores = ['#bf360c', '#f57c00', '#00796b', '#5e35b1', '#0277bd', '#6d4c41'];
   private viewReady = false;
@@ -38,7 +40,8 @@ export class MetodosPagoDashboardComponent implements AfterViewInit, OnChanges, 
   constructor(
     private readonly reportesService: DashboardReportesService,
     configuracionService: ConfiguracionService,
-    private readonly textos: TenantTextCatalogService
+    private readonly textos: TenantTextCatalogService,
+    private readonly exportacion: ExportarReportesOperativosService
   ) {
     this.simboloMoneda = configuracionService.snapshot?.SimboloMoneda ?? '';
   }
@@ -61,6 +64,14 @@ export class MetodosPagoDashboardComponent implements AfterViewInit, OnChanges, 
 
   colorMetodo(index: number): string {
     return this.colores[index % this.colores.length];
+  }
+
+  async exportarExcel(): Promise<void> {
+    const data = this.data, enfoque = this.enfoque;
+    if (!data || this.loading || this.exportando) return;
+    this.exportando = true;
+    try { await this.exportacion.pagos(data, enfoque, () => this.data === data && this.enfoque === enfoque && !this.loading); }
+    finally { this.exportando = false; }
   }
 
   private cargar(): void {

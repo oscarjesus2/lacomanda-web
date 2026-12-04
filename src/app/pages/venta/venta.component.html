@@ -262,6 +262,13 @@
         <div class="cash-center__quick-access">
           <span class="cash-center__section-title">{{ 'quickAccess' | tenantText }}</span>
           <div class="cash-center__actions">
+            <button *ngIf="ventaDirectaHabilitada && turnoAbierto && canalVentaDirectaConfigurado"
+                    type="button"
+                    class="cash-center__action"
+                    (click)="abrirVentaRapida()">
+              <mat-icon>bolt</mat-icon>
+              <span>{{ 'quickSale' | tenantText }}</span>
+            </button>
             <button *ngIf="pedidosPendientesCobro.length > 0"
                     type="button"
                     class="cash-center__action cash-center__action--attention"
@@ -271,7 +278,7 @@
               <span>{{ 'pendingPayment' | tenantText }}</span>
               <strong>{{ pedidosPendientesCobro.length }}</strong>
             </button>
-            <button *ngIf="pagosOnlineHabilitados"
+            <button *ngIf="pagosOnlineHabilitados && cobroMovilActivo"
                     type="button"
                     class="cash-center__action"
                     (click)="abrirConciliacionCobrosOnline()">

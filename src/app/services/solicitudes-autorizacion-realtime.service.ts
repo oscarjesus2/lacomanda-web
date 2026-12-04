@@ -21,6 +21,8 @@ import { ComprobanteFiscalPendiente } from '../models/comprobante-fiscal-pendien
 import { ComprobantesFiscalesPendientesService } from './comprobantes-fiscales-pendientes.service';
 import { LicenciaTenantService } from './licencia-tenant.service';
 import { CARACTERISTICAS_LICENCIA } from '../constants/caracteristicas-licencia';
+import { Notificar } from '../shared/notificaciones';
+import { TenantTextCatalogService } from './localization/tenant-text-catalog.service';
 
 /**
  * Canal en tiempo real de solicitudes de autorización.
@@ -97,6 +99,7 @@ export class SolicitudesAutorizacionRealtimeService {
     private readonly usuarioService: UsuarioService,
     private readonly licenciaTenantService: LicenciaTenantService,
     private readonly zone: NgZone,
+    private readonly texts: TenantTextCatalogService,
   ) {}
 
   get esAprobador(): boolean {
@@ -280,6 +283,22 @@ export class SolicitudesAutorizacionRealtimeService {
 
     this.hub.on('ComprobanteFiscalRechazado', () => {
       void this.zone.run(() => this.sincronizarComprobantesFiscales());
+    });
+
+    this.hub.on('EnvioComprobanteFallido', raw => {
+      this.zone.run(() => {
+        const configuracionPendiente = raw?.ConfiguracionPendiente ?? raw?.configuracionPendiente;
+        const documento = raw?.Documento ?? raw?.documento;
+        Notificar.informacion(
+          documento
+            ? this.texts.get('receiptDeliveryAlertDocument', { document: documento })
+            : this.texts.get('receiptDeliveryAlert'),
+          this.texts.get(configuracionPendiente
+            ? 'receiptDeliveryConfigurationAlert'
+            : 'receiptDeliveryAlertDetail'),
+          'warning',
+        );
+      });
     });
 
     this.hub.onreconnected(() => {

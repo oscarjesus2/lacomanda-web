@@ -8,6 +8,7 @@ describe('CanalVentaComponent', () => {
       {} as any,
       {} as any,
       {} as any,
+      {} as any,
     );
   });
 

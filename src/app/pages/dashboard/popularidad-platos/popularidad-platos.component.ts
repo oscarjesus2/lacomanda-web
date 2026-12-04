@@ -7,6 +7,7 @@ import { ventadiariasemanalmensual } from 'src/app/models/ventadiariasemanalmens
 import { formatDate } from '@angular/common';
 import { StorageService } from 'src/app/services/storage.service';
 import { DashboardEnfoqueFecha } from 'src/app/models/dashboard-filtro.models';
+import { ExportarReportesOperativosService } from 'src/app/services/exportar-reportes-operativos.service';
 
 @Component({
   selector: 'app-popularidad-platos',
@@ -28,8 +29,11 @@ export class PopularidadPlatosComponent implements OnInit, OnChanges, OnDestroy 
   private resizeObserver?: ResizeObserver;
   private resizePending = false;
   sinDatos = false;
+  cargando = false;
+  exportando = false;
+  private versionConsulta = 0;
   reportType: number = 5;
-  constructor(private spinnerService: NgxSpinnerService, private ventaService: VentaService, private storageService: StorageService) { }
+  constructor(private spinnerService: NgxSpinnerService, private ventaService: VentaService, private storageService: StorageService, private exportacion: ExportarReportesOperativosService) { }
 
   ngOnInit(): void {
     try {
@@ -72,15 +76,28 @@ export class PopularidadPlatosComponent implements OnInit, OnChanges, OnDestroy 
 
 
   async getProductosMasVendidos(top: number, fechaInicial: string, fechaFinal: string) {
+    const version = ++this.versionConsulta;
+    this.cargando = true;
     this.spinnerService.show('popularidadPlatoSpinner');
+    try {
       const data = await this.ventaService.getProductosMasVendidos(top, fechaInicial, fechaFinal, this.enfoque).toPromise();
+      if (version !== this.versionConsulta) return;
 
       // Ordenar datos por cantidad de manera descendente
       data.sort((a, b) => b.Cantidad - a.Cantidad);
       this.sinDatos = !data || data.length === 0;
-      this.spinnerService.hide('popularidadPlatoSpinner');
       this.updateChart(data);
+    } finally {
+      if (version === this.versionConsulta) { this.cargando = false; this.spinnerService.hide('popularidadPlatoSpinner'); }
+    }
+  }
 
+  async exportarExcel(): Promise<void> {
+    if (!this.lastData || this.cargando || this.exportando) return;
+    const data = this.lastData, version = this.versionConsulta;
+    this.exportando = true;
+    try { await this.exportacion.operativo('popularidad', formatDate(this.fechaInicial, 'yyyy-MM-dd', 'en-US'), formatDate(this.fechaFinal, 'yyyy-MM-dd', 'en-US'), this.enfoque, data, this.reportType, () => this.versionConsulta === version && !this.cargando); }
+    finally { this.exportando = false; }
   }
 
   onReportTypeChange(event: any): void {

@@ -173,6 +173,7 @@ import { AeatConfigurationComponent } from './components/mantenimiento/aeat-conf
 import { CpeEnvioMonitorComponent } from './components/mantenimiento/cpe-envio-monitor/cpe-envio-monitor.component';
 import { AeatEnvioMonitorComponent } from './components/mantenimiento/aeat-envio-monitor/aeat-envio-monitor.component';
 import { PagoCuentaOnlineConfigurationComponent } from './components/mantenimiento/pago-cuenta-online-configuration/pago-cuenta-online-configuration.component';
+import { WhatsappMetaConfigurationComponent } from './components/mantenimiento/whatsapp-meta-configuration/whatsapp-meta-configuration.component';
 import { SubscriptionAccessStatusComponent } from './auth/subscription-access-status/subscription-access-status.component';
 import { CesiaAssistantComponent } from './components/cesia-assistant/cesia-assistant.component';
 import { CesiaStockPanelComponent } from './components/cesia-stock-panel/cesia-stock-panel.component';
@@ -325,6 +326,7 @@ export const MY_DATE_FORMATS = {
     CpeEnvioMonitorComponent,
     AeatEnvioMonitorComponent,
     PagoCuentaOnlineConfigurationComponent,
+    WhatsappMetaConfigurationComponent,
     SubscriptionAccessStatusComponent,
     CesiaAssistantComponent,
     CesiaStockPanelComponent,

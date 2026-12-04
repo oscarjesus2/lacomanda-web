@@ -1,6 +1,9 @@
 import { TenantTextKey } from './tenant-texts.en';
 
 export const ES_TEXTS: Record<TenantTextKey, string> = {
+  exportExcel: 'Exportar a Excel',
+  exportExcelErrorTitle: 'No se pudo exportar',
+  exportExcelError: 'No se pudo verificar el reporte con su detalle. Actualiza el reporte e inténtalo de nuevo.',
   preparation: 'Preparación',
   cancelledPreparationItem: 'ANULADO',
   orderSource: 'Origen',
@@ -625,6 +628,25 @@ export const ES_TEXTS: Record<TenantTextKey, string> = {
   businessNameOrCustomer: 'Razón social / nombre del cliente',
   fieldRequired: 'Este campo es obligatorio.',
   email: 'Correo',
+  receiptWhatsAppPhone: 'Teléfono para WhatsApp',
+  receiptPhonePrefix: 'Prefijo',
+  invalidReceiptPhonePrefix: 'Prefijo inválido.',
+  receiptDeliveryStatus: 'Estado de envío del comprobante',
+  receiptNoDeliveries: 'No se solicitaron envíos automáticos para este comprobante.',
+  receiptDeliveryProcessed: 'Aceptado para envío',
+  receiptDeliveryPending: 'Pendiente',
+  receiptDeliveryRetrying: 'Reintentando automáticamente',
+  receiptDeliveryFailed: 'Requiere reintento',
+  receiptDeliveryConfigurationPending: 'Pendiente de configurar WhatsApp',
+  receiptDeliveryAlert: 'No se pudo enviar un comprobante',
+  receiptDeliveryAlertDocument: 'No se pudo enviar el comprobante {{document}}',
+  receiptDeliveryAlertDetail: 'Consulta su estado y reintenta desde Documentos emitidos.',
+  receiptDeliveryConfigurationAlert: 'Un comprobante está pendiente de configurar WhatsApp.',
+  receiptRetryDelivery: 'Reintentar envío seleccionado',
+  receiptPhoneHint: 'Introduce el número de teléfono.',
+  invalidReceiptPhone: 'Introduce un número de teléfono válido.',
+  receiptPhoneCountryRequired: 'Introduce un prefijo válido.',
+  invalidReceiptContact: 'Revisa el correo y el teléfono para el envío del comprobante.',
   validEmailRequired: 'Ingresa un correo válido.',
   recentOrders: 'Últimos pedidos',
   deliverySalesHistory: 'Historial de ventas delivery del cliente',
@@ -1203,6 +1225,8 @@ export const ES_TEXTS: Record<TenantTextKey, string> = {
 
   // Diálogos de venta rápida / documentos emitidos
   quickSaleRecord: 'Registro de Venta Rápida',
+  quickSale: 'Venta rápida',
+  quickSaleNoKitchen: 'Esta venta no envía comandas a cocina ni a barra.',
   documentDate: 'Fecha Documento',
   currencySoles: 'SOLES',
   currencyDollars: 'DÓLARES',
@@ -1437,7 +1461,7 @@ export const ES_TEXTS: Record<TenantTextKey, string> = {
   businessData: 'Datos de Negocio',
   businessLogo: 'Logo del negocio',
   businessLogoHint:
-    'Se incluirá en los comprobantes A4. Usa una imagen horizontal o cuadrada con fondo transparente para obtener el mejor resultado.',
+    'Se incluirá en los comprobantes A4 y en los tickets térmicos. Usa una imagen horizontal o cuadrada con fondo transparente para obtener el mejor resultado.',
   businessLogoFormats: 'PNG, JPG o WebP · máximo 2 MB',
   noBusinessLogo: 'Aún no hay un logo configurado',
   uploadLogo: 'Subir logo',

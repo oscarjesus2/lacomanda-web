@@ -106,7 +106,9 @@ import { DialogCerrarTurnoComponent } from 'src/app/components/dialog-cerrar-tur
 import { PedidoPendienteCierre } from 'src/app/interfaces/cerrarTurno.interface';
 import { ReservasService } from 'src/app/services/reservas.service';
 import { DialogConciliarCobrosOnlineComponent } from 'src/app/components/dialog-conciliar-cobros-online/dialog-conciliar-cobros-online.component';
+import { CobrosOnlineSinPedidoService } from 'src/app/services/cobros-online-sin-pedido.service';
 import { CocinaService } from 'src/app/services/cocina.service';
+import { DialogEmitirVentaComponent } from 'src/app/components/dialog-emitir-venta/dialog-emitir-venta.component';
 
 @Component({
   selector: 'app-venta',
@@ -140,6 +142,7 @@ export class VentaComponent implements OnInit, AfterViewInit, OnDestroy {
   public user: Usuario;
   public config: Configuracion | null = null;
   public pagosOnlineHabilitados = false;
+  public cobroMovilActivo = false;
 
   /** Interruptor maestro: la cortesía solo aplica si está habilitada en la config global,
    *  aunque un producto haya quedado configurado con PermitirParaTragoCortesia = true. */
@@ -433,6 +436,7 @@ export class VentaComponent implements OnInit, AfterViewInit, OnDestroy {
   isAdmin = false;
   reservasHabilitadas = false;
   comprobantesHabilitados = false;
+  ventaDirectaHabilitada = false;
   precuentaHabilitada = false;
   descuentosHabilitados = false;
   reportesHabilitados = false;
@@ -496,6 +500,7 @@ export class VentaComponent implements OnInit, AfterViewInit, OnDestroy {
     private processingIndicator: ProcessingIndicatorService,
     private licenciaTenantService: LicenciaTenantService,
     private reservasService: ReservasService,
+    private cobrosOnlineSinPedidoService: CobrosOnlineSinPedidoService,
     private confirmacionImpresionPedidos: ConfirmacionImpresionPedidosService,
     private solicitudAutorizacionService: SolicitudAutorizacionService,
     private solicitudesAutorizacionRealtime: SolicitudesAutorizacionRealtimeService,
@@ -685,6 +690,10 @@ export class VentaComponent implements OnInit, AfterViewInit, OnDestroy {
 
   get esEstacionCaja(): boolean {
     return !this.isModoMozo;
+  }
+
+  get canalVentaDirectaConfigurado(): boolean {
+    return (this.listaTipoPedidos ?? []).some(canal => canal.IdCanalVenta === CanalVentaEnum.VENTA_DIRECTA);
   }
 
   /** El centro de caja reemplaza la grilla vacía mientras no hay una operación seleccionada. */
@@ -899,6 +908,11 @@ export class VentaComponent implements OnInit, AfterViewInit, OnDestroy {
       this.comprobantesHabilitados = permitido(
         CARACTERISTICAS_LICENCIA.OperacionComprobantes,
       );
+      this.ventaDirectaHabilitada = permitido([
+        CARACTERISTICAS_LICENCIA.VentasDirecta,
+        CARACTERISTICAS_LICENCIA.OperacionCaja,
+        CARACTERISTICAS_LICENCIA.OperacionComprobantes,
+      ]);
       if (this.comprobantesHabilitados) {
         this.cargarCuotaComprobantes();
       }
@@ -917,6 +931,7 @@ export class VentaComponent implements OnInit, AfterViewInit, OnDestroy {
       this.pagosOnlineHabilitados = permitido(
         CARACTERISTICAS_LICENCIA.VentasPagoCuentaOnline,
       );
+      this.cargarEstadoCobroMovil();
     });
 
     this.enterFullScreen();
@@ -934,6 +949,7 @@ export class VentaComponent implements OnInit, AfterViewInit, OnDestroy {
       this.TurnoService.ObtenerTurnoByIP(this.storageService.getCurrentIP()).subscribe(data => {
         if (data?.Data != null) {
           this.sinTurno = false;
+          this.listaTipoPedidos = [];
           this.turnoAbierto = data.Data;
           this.iniciarSolicitudesMesaEnTiempoReal();
 
@@ -3534,8 +3550,17 @@ export class VentaComponent implements OnInit, AfterViewInit, OnDestroy {
 
 }
 
+  cargarEstadoCobroMovil(): void {
+    this.cobroMovilActivo = false;
+    if (!this.pagosOnlineHabilitados || this.isModoMozo) return;
+    this.cobrosOnlineSinPedidoService.obtenerEstadoCobroMovil().subscribe({
+      next: response => this.cobroMovilActivo = response.Success && response.Data === true,
+      error: () => this.cobroMovilActivo = false,
+    });
+  }
+
   abrirConciliacionCobrosOnline(): void {
-    if (!this.pagosOnlineHabilitados) return;
+    if (!this.pagosOnlineHabilitados || !this.cobroMovilActivo) return;
     this.dialog.open(DialogConciliarCobrosOnlineComponent, {
       disableClose: true,
       hasBackdrop: true,
@@ -3543,6 +3568,25 @@ export class VentaComponent implements OnInit, AfterViewInit, OnDestroy {
       maxHeight: '92vh',
       panelClass: 'dialog-window--workspace',
     });
+  }
+
+  abrirVentaRapida(): void {
+    if (this.isModoMozo || !this.ventaDirectaHabilitada || !this.turnoAbierto?.IdTurno) return;
+    if (this.comprobantesAgotados) {
+      void Swal.fire('Cupo mensual agotado', 'La licencia alcanzó el máximo mensual de comprobantes.', 'warning');
+      return;
+    }
+    if (!this.canalVentaDirectaConfigurado) {
+      void Swal.fire('Venta rápida no disponible', 'Habilita el canal de venta directa para esta caja.', 'warning');
+      return;
+    }
+    this.dialog.open(DialogEmitirVentaComponent, {
+      disableClose: true,
+      hasBackdrop: true,
+      width: '1100px',
+      maxWidth: '96vw',
+      data: { idCaja: this.turnoAbierto.IdCaja, idTurno: this.turnoAbierto.IdTurno },
+    }).afterClosed().subscribe(() => this.cargarCuotaComprobantes());
   }
 
   OpenDialogEmitirComprobante(idTipoDoc: EnumTipoDocumento): void {

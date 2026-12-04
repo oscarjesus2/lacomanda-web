@@ -1,6 +1,6 @@
-import { Component, OnInit, ViewChild } from '@angular/core';
+import { Component, Inject, OnInit, Optional, ViewChild } from '@angular/core';
 import { FormControl, NgForm } from '@angular/forms';
-import { MatDialog, MatDialogRef } from '@angular/material/dialog';
+import { MAT_DIALOG_DATA, MatDialog, MatDialogRef } from '@angular/material/dialog';
 import { MatTableDataSource } from '@angular/material/table';
 import { firstValueFrom, Observable, of } from 'rxjs';
 import { catchError, map, startWith } from 'rxjs/operators';
@@ -94,16 +94,20 @@ export class DialogEmitirVentaComponent implements OnInit {
     private configuracionService: ConfiguracionService,
     private spinnerService: NgxSpinnerService,
     private texts: TenantTextCatalogService,
+    @Optional() @Inject(MAT_DIALOG_DATA) public contextoCaja?: { idCaja: number; idTurno: number },
   ) {}
 
   private async initializeCaja(): Promise<void> {
     const response = await firstValueFrom(this.cajaService.getAllCaja(true));
     this.listCaja = (response.Data ?? []).filter(esCajaDisponibleParaVentaDirecta);
-    const caja = this.listCaja.find(item =>
-      item.CajaPorDefecto)
-      ?? this.listCaja[0];
+    const caja = this.contextoCaja
+      ? this.listCaja.find(item => item.IdCaja === this.contextoCaja!.idCaja
+          && item.TurnoAbierto?.IdTurno === this.contextoCaja!.idTurno)
+      : this.listCaja.find(item => item.CajaPorDefecto) ?? this.listCaja[0];
     if (!caja) {
-      throw new Error(this.texts.get('noDirectSalesRegister'));
+      throw new Error(this.contextoCaja
+        ? 'La caja no está disponible para venta rápida o su turno ha cambiado. Actualiza la caja y vuelve a intentarlo.'
+        : this.texts.get('noDirectSalesRegister'));
     }
 
     this.aplicarCajaSeleccionada(caja.IdCaja);
@@ -135,6 +139,7 @@ export class DialogEmitirVentaComponent implements OnInit {
         ? e.message
         : (e as any)?.error?.Message || (e as any)?.error || this.texts.get('unexpectedError');
       Swal.fire(this.texts.get('unexpectedError'), message, 'error');
+      if (this.contextoCaja && !this.cajaSeleccionada) this.dialogRef.close();
       console.log(e);
     } finally {
       this.spinnerService.hide();
@@ -527,6 +532,7 @@ export class DialogEmitirVentaComponent implements OnInit {
                  // La caja seleccionada sí debe tener un turno abierto real.
                  bTurnoIndenpendiente: true,
                  modoVentaDirecta: true,
+                 idTurnoEsperado: this.contextoCaja?.idTurno,
                  idCaja:this.cajaSeleccionada,
                  idTurno: this.cajaActual.TurnoAbierto.IdTurno
                }

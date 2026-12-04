@@ -6,6 +6,7 @@ import { AnulacionDashboard } from 'src/app/models/anulacion-dashboard.models';
 import { VentaService } from 'src/app/services/venta.service';
 import { DashboardEnfoqueFecha } from 'src/app/models/dashboard-filtro.models';
 import { ConfiguracionService } from 'src/app/services/configuracion.service';
+import { ExportarDashboardExcelService } from 'src/app/services/exportar-dashboard-excel.service';
 
 interface AnulacionesPorProducto {
   Producto: string;
@@ -28,6 +29,8 @@ export class AnulacionesComponent implements OnInit, OnDestroy {
 
   selectedProducto: string | null = null;
   sinDatos = false;
+  cargando = false;
+  private versionConsulta = 0;
   monedaSimbolo = '';
 
   private svg;
@@ -40,7 +43,8 @@ export class AnulacionesComponent implements OnInit, OnDestroy {
   constructor(
     private spinnerService: NgxSpinnerService,
     private ventaService: VentaService,
-    configuracionService: ConfiguracionService
+    configuracionService: ConfiguracionService,
+    private excel: ExportarDashboardExcelService
   ) {
     this.monedaSimbolo = configuracionService.snapshot?.SimboloMoneda ?? '';
   }
@@ -184,10 +188,17 @@ export class AnulacionesComponent implements OnInit, OnDestroy {
     this.createChart();
   }
 
+  exportarExcel(): void {
+    this.excel.anulaciones(this.rawData, formatDate(this.fechaInicial, 'yyyy-MM-dd', 'en-US'), formatDate(this.fechaFinal, 'yyyy-MM-dd', 'en-US'), this.enfoque, this.selectedProducto);
+  }
+
   async getAnulaciones(fechaInicial: string, fechaFinal: string) {
+    const version = ++this.versionConsulta;
+    this.cargando = true;
     try {
       this.spinnerService.show('anulacionesSpinner');
       const data = await this.ventaService.getAnulaciones(fechaInicial, fechaFinal, this.enfoque).toPromise();
+      if (version !== this.versionConsulta) return;
       this.rawData = data ?? [];
       this.selectedProducto = null;
 
@@ -196,12 +207,16 @@ export class AnulacionesComponent implements OnInit, OnDestroy {
       this.sinDatos = !this.data || this.data.length === 0;
       this.createChart();
     } catch (error) {
+      if (version !== this.versionConsulta) return;
       console.error('Error al cargar datos:', error);
       this.rawData = [];
       this.data = [];
       this.sinDatos = true;
     } finally {
-      this.spinnerService.hide('anulacionesSpinner');
+      if (version === this.versionConsulta) {
+        this.cargando = false;
+        this.spinnerService.hide('anulacionesSpinner');
+      }
     }
   }
 

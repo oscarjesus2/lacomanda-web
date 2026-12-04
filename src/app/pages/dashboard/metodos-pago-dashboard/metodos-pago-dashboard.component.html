@@ -1,4 +1,5 @@
 <section class="executive-widget">
+  <button type="button" class="report-export" [disabled]="!data || loading || exportando" (click)="exportarExcel()" [attr.aria-label]="'exportExcel' | tenantText" [title]="'exportExcel' | tenantText"><span class="material-icons" aria-hidden="true">download</span></button>
   <header class="executive-widget__header">
     <div>
       <span class="executive-widget__eyebrow">{{ 'cashFlow' | tenantText }}</span>

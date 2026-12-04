@@ -8,6 +8,7 @@ import { formatDate } from '@angular/common';
 import { StorageService } from 'src/app/services/storage.service';
 import { ConfiguracionService } from 'src/app/services/configuracion.service';
 import { DashboardEnfoqueFecha } from 'src/app/models/dashboard-filtro.models';
+import { ExportarReportesOperativosService } from 'src/app/services/exportar-reportes-operativos.service';
 
 @Component({
   selector: 'app-ventas-diarias',
@@ -23,6 +24,9 @@ export class VentasDiariasComponent implements OnInit, OnChanges, OnDestroy  {
   @Input() enfoque: DashboardEnfoqueFecha = 'FechaVenta';
   totalVenta: number;
   sinDatos = false;
+  cargando = false;
+  exportando = false;
+  private versionConsulta = 0;
   monedaSimbolo = '';
   reportType: string = 'diarias';
   private data: ventadiariasemanalmensual[];
@@ -41,7 +45,8 @@ export class VentasDiariasComponent implements OnInit, OnChanges, OnDestroy  {
     private spinnerService: NgxSpinnerService,
     private ventaService: VentaService,
     private storageService: StorageService,
-    private configuracionService: ConfiguracionService,) { }
+    private configuracionService: ConfiguracionService,
+    private exportacion: ExportarReportesOperativosService,) { }
 
   ngOnInit(): void {
     try {
@@ -143,13 +148,28 @@ export class VentasDiariasComponent implements OnInit, OnChanges, OnDestroy  {
   }
 
   async getVentaDiariasSemanalMensual(tipo: number, fechaInicial: string, fechaFinal: string) {
+    const version = ++this.versionConsulta;
+    this.cargando = true;
     this.spinnerService.show('ventaDiariaSpinner');
+    try {
       const data = await this.ventaService.getVentaDiariasSemanalMensual(tipo, fechaInicial, fechaFinal, this.enfoque).toPromise();
+      if (version !== this.versionConsulta) return;
       this.data = data;
       this.sinDatos = !this.data || this.data.length === 0;
       this.totalVenta = this.data.reduce((acc, venta) => acc + venta.Total, 0);
-      this.spinnerService.hide('ventaDiariaSpinner');
       this.updateChart();
+    } finally {
+      if (version === this.versionConsulta) { this.cargando = false; this.spinnerService.hide('ventaDiariaSpinner'); }
+    }
+  }
+
+  async exportarExcel(): Promise<void> {
+    if (!this.data || this.cargando || this.exportando) return;
+    const data = this.data, version = this.versionConsulta;
+    this.exportando = true;
+    try {
+      await this.exportacion.operativo('ventas', formatDate(this.fechaInicial, 'yyyy-MM-dd', 'en-US'), formatDate(this.fechaFinal, 'yyyy-MM-dd', 'en-US'), this.enfoque, data, this.reportType, () => this.versionConsulta === version && !this.cargando);
+    } finally { this.exportando = false; }
   }
 
   onReportTypeChange(event: any): void {

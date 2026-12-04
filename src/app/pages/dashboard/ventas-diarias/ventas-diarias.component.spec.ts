@@ -8,6 +8,7 @@ describe('VentasDiariasComponent', () => {
       {} as any,
       {} as any,
       {} as any,
+      {} as any,
     );
   });
 

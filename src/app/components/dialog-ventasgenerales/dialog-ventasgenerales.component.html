@@ -297,6 +297,10 @@
       <mat-icon>mail</mat-icon>
       <span>{{ 'sendReceiptByEmail' | tenantText }}</span>
     </button>
+    <button mat-menu-item (click)="consultarEnviosComprobante()">
+      <mat-icon>send</mat-icon>
+      <span>{{ 'receiptDeliveryStatus' | tenantText }}</span>
+    </button>
     <button mat-menu-item (click)="reImprimirDocumento()">
       <mat-icon>print</mat-icon>
       <span>{{ 'reprintDocument' | tenantText }}</span>

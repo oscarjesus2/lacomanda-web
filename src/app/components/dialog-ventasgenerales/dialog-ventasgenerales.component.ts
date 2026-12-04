@@ -376,6 +376,49 @@ export class DialogVentasgeneralesComponent implements OnInit {
     }
   }
 
+  async consultarEnviosComprobante(): Promise<void> {
+    const venta = this.ventaSeleccionada;
+    if (!venta) return;
+    this.procesandoAccion = true;
+    try {
+      const envios = await firstValueFrom(this.ventaService.consultarEnviosComprobante(venta.IdVenta));
+      const etiquetas = {
+        Procesado: this.texts.get('receiptDeliveryProcessed'),
+        Pendiente: this.texts.get('receiptDeliveryPending'),
+        Reintentando: this.texts.get('receiptDeliveryRetrying'),
+        Agotado: this.texts.get('receiptDeliveryFailed'),
+        ConfiguracionPendiente: this.texts.get('receiptDeliveryConfigurationPending'),
+      };
+      const nombreCanal = (canal: string) => canal === 'whatsapp' ? 'WhatsApp' : this.texts.get('email');
+      const detalle = envios.length
+        ? envios.map(envio => `${nombreCanal(envio.Canal)}: ${etiquetas[envio.Estado]}`).join('\n')
+        : this.texts.get('receiptNoDeliveries');
+      const agotados = envios.filter(envio => envio.Estado === 'Agotado' || envio.Estado === 'ConfiguracionPendiente');
+      if (!agotados.length) {
+        await Swal.fire(this.texts.get('receiptDeliveryStatus'), detalle, 'info');
+        return;
+      }
+
+      const opciones = Object.fromEntries(agotados.map(envio => [envio.Id, nombreCanal(envio.Canal)]));
+      const respuesta = await Swal.fire({
+        title: this.texts.get('receiptDeliveryStatus'),
+        text: detalle,
+        icon: 'warning',
+        input: 'select',
+        inputOptions: opciones,
+        showCancelButton: true,
+        confirmButtonText: this.texts.get('receiptRetryDelivery'),
+        cancelButtonText: this.texts.get('cancel'),
+      });
+      if (respuesta.isConfirmed && respuesta.value) {
+        await firstValueFrom(this.ventaService.reintentarEnvioComprobante(venta.IdVenta, respuesta.value));
+        await Swal.fire(this.texts.get('receiptDeliveryStatus'), this.texts.get('receiptDeliveryPending'), 'success');
+      }
+    } finally {
+      this.procesandoAccion = false;
+    }
+  }
+
   async reImprimirDocumento(): Promise<void> {
     const venta = this.ventaSeleccionada;
     if (!venta) return;
