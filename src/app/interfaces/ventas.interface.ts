@@ -106,3 +106,9 @@ export interface ResultadoEnvioComprobanteCorreo {
     Correo: string;
     ArchivosAdjuntos: number;
 }
+export interface EstadoEnvioComprobante {
+  Id: string;
+  Canal: string;
+  Estado: 'Procesado' | 'Agotado' | 'Reintentando' | 'Pendiente' | 'ConfiguracionPendiente';
+  Intentos: number;
+}

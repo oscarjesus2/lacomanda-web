@@ -5,6 +5,7 @@ import { VentaService } from 'src/app/services/venta.service';
 import { formatDate } from '@angular/common';
 import { StorageService } from 'src/app/services/storage.service';
 import { DashboardEnfoqueFecha } from 'src/app/models/dashboard-filtro.models';
+import { ExportarReportesOperativosService } from 'src/app/services/exportar-reportes-operativos.service';
 
 @Component({
   selector: 'app-horas-pico',
@@ -27,9 +28,11 @@ export class HorasPicoComponent implements OnInit, OnChanges, OnDestroy {
   private resizePending = false;
   sinDatos = false;
   loading: boolean = true;
+  exportando = false;
+  private versionConsulta = 0;
   reportType = 1;
 
-  constructor(private spinnerService: NgxSpinnerService, private ventaService: VentaService, private storageService: StorageService) { }
+  constructor(private spinnerService: NgxSpinnerService, private ventaService: VentaService, private storageService: StorageService, private exportacion: ExportarReportesOperativosService) { }
 
   ngOnInit(): void {
     try {
@@ -60,21 +63,32 @@ export class HorasPicoComponent implements OnInit, OnChanges, OnDestroy {
 
 
   async getVentasHoraPico(tipo: number, fechaInicial: string, fechaFinal: string) {
+    const version = ++this.versionConsulta;
     this.spinnerService.show('horasPicoSpinner');
     this.loading = true;
+    try {
     let maxValor = Number.MIN_SAFE_INTEGER;
     const data = await this.ventaService.getVentasHoraPico(tipo, fechaInicial, fechaFinal, this.enfoque).toPromise();
+    if (version !== this.versionConsulta) return;
     data.forEach((elemento) => {
       if (elemento.Total > maxValor) {
         maxValor = elemento.Total;
         this.horaPico = elemento.Agrupado;
       }
     });
-    this.loading = false;
     this.sinDatos = !data || data.length === 0;
-    this.spinnerService.hide('horasPicoSpinner');
     this.updateChart(data);
+    } finally {
+      if (version === this.versionConsulta) { this.loading = false; this.spinnerService.hide('horasPicoSpinner'); }
+    }
+  }
 
+  async exportarExcel(): Promise<void> {
+    if (!this.lastData || this.loading || this.exportando) return;
+    const data = this.lastData, version = this.versionConsulta;
+    this.exportando = true;
+    try { await this.exportacion.operativo('horas', formatDate(this.fechaInicial, 'yyyy-MM-dd', 'en-US'), formatDate(this.fechaFinal, 'yyyy-MM-dd', 'en-US'), this.enfoque, data, this.reportType, () => this.versionConsulta === version && !this.loading); }
+    finally { this.exportando = false; }
   }
 
   onReportTypeChange(event: any): void {

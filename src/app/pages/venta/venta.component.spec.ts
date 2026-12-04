@@ -4,6 +4,100 @@ import { PedidoDet } from 'src/app/models/pedidodet.models';
 import { Notificar } from 'src/app/shared/notificaciones';
 
 import { VentaComponent } from './venta.component';
+import { DialogEmitirVentaComponent } from 'src/app/components/dialog-emitir-venta/dialog-emitir-venta.component';
+
+describe('VentaComponent - conciliación de cobros online', () => {
+  let component: VentaComponent;
+  let obtenerEstado: jasmine.Spy;
+
+  beforeEach(() => {
+    component = Object.create(VentaComponent.prototype) as VentaComponent;
+    component.isModoMozo = false;
+    component.pagosOnlineHabilitados = true;
+    obtenerEstado = jasmine.createSpy('obtenerEstadoCobroMovil');
+    (component as any).cobrosOnlineSinPedidoService = { obtenerEstadoCobroMovil: obtenerEstado };
+  });
+
+  it('solo habilita la conciliación si el cobro móvil está activo', () => {
+    obtenerEstado.and.returnValue(of({ Success: true, Data: false }));
+    component.cargarEstadoCobroMovil();
+    expect(component.cobroMovilActivo).toBeFalse();
+
+    obtenerEstado.and.returnValue(of({ Success: true, Data: true }));
+    component.cargarEstadoCobroMovil();
+    expect(component.cobroMovilActivo).toBeTrue();
+  });
+
+  it('oculta la conciliación si falla la consulta o falta la licencia', () => {
+    obtenerEstado.and.returnValue(throwError(() => new Error('Sin conexión')));
+    component.cargarEstadoCobroMovil();
+    expect(component.cobroMovilActivo).toBeFalse();
+
+    component.pagosOnlineHabilitados = false;
+    obtenerEstado.calls.reset();
+    component.cargarEstadoCobroMovil();
+    expect(component.cobroMovilActivo).toBeFalse();
+    expect(obtenerEstado).not.toHaveBeenCalled();
+  });
+
+  it('no abre la conciliación mientras el cobro móvil está desactivado', () => {
+    const open = jasmine.createSpy('open');
+    (component as any).dialog = { open };
+    component.cobroMovilActivo = false;
+
+    component.abrirConciliacionCobrosOnline();
+
+    expect(open).not.toHaveBeenCalled();
+  });
+});
+
+describe('VentaComponent - venta rápida desde caja', () => {
+  it('solo considera disponible el canal de venta directa cuando está asignado a la caja', () => {
+    const component = Object.create(VentaComponent.prototype) as VentaComponent;
+
+    expect(component.canalVentaDirectaConfigurado).toBeFalse();
+    component.listaTipoPedidos = [{ IdCanalVenta: CanalVentaEnum.ESPACIO }] as any;
+    expect(component.canalVentaDirectaConfigurado).toBeFalse();
+    component.listaTipoPedidos = [
+      { IdCanalVenta: CanalVentaEnum.ESPACIO },
+      { IdCanalVenta: CanalVentaEnum.VENTA_DIRECTA },
+    ] as any;
+    expect(component.canalVentaDirectaConfigurado).toBeTrue();
+    component.listaTipoPedidos = [];
+    expect(component.canalVentaDirectaConfigurado).toBeFalse();
+  });
+
+  it('abre la venta con la caja y el turno de la estación', () => {
+    const component = Object.create(VentaComponent.prototype) as VentaComponent;
+    const open = jasmine.createSpy('open').and.returnValue({ afterClosed: () => of(null) });
+    component.isModoMozo = false;
+    component.ventaDirectaHabilitada = true;
+    component.turnoAbierto = { IdCaja: 9, IdTurno: 21 } as any;
+    component.listaTipoPedidos = [{ IdCanalVenta: CanalVentaEnum.VENTA_DIRECTA }] as any;
+    component.cuotaComprobantes = null;
+    (component as any).dialog = { open };
+    (component as any).licenciaTenantService = { obtenerCuotaComprobantes: () => of(null) };
+
+    component.abrirVentaRapida();
+
+    expect(open).toHaveBeenCalledWith(DialogEmitirVentaComponent, jasmine.objectContaining({
+      data: { idCaja: 9, idTurno: 21 },
+    }));
+  });
+
+  it('no abre la venta desde la estación de mozo', () => {
+    const component = Object.create(VentaComponent.prototype) as VentaComponent;
+    const open = jasmine.createSpy('open');
+    component.isModoMozo = true;
+    component.ventaDirectaHabilitada = true;
+    component.turnoAbierto = { IdCaja: 9, IdTurno: 21 } as any;
+    (component as any).dialog = { open };
+
+    component.abrirVentaRapida();
+
+    expect(open).not.toHaveBeenCalled();
+  });
+});
 
 describe('VentaComponent - marcar productos entregados', () => {
   let component: VentaComponent;

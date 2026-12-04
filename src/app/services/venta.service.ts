@@ -3,7 +3,7 @@ import { HttpClient, HttpErrorResponse, HttpParams } from "@angular/common/http"
 import { catchError, Observable, throwError } from 'rxjs';
 import { ventadiariasemanalmensual } from '../models/ventadiariasemanalmensual.models';
 import { environment } from 'src/environments/environment';
-import { InformeContableInterface, ResultadoEnvioComprobanteCorreo, VentasDTO, VentasInterface } from '../interfaces/ventas.interface';
+import { EstadoEnvioComprobante, InformeContableInterface, ResultadoEnvioComprobanteCorreo, VentasDTO, VentasInterface } from '../interfaces/ventas.interface';
 import { Venta } from '../models/venta.models';
 import { Cliente } from '../models/cliente.models';
 import { PedidoCab } from '../models/pedido.models';
@@ -86,6 +86,14 @@ export class VentaService {
         );
     }
 
+    consultarEnviosComprobante(idVenta: number): Observable<EstadoEnvioComprobante[]> {
+        return this.http.get<EstadoEnvioComprobante[]>(`${this.basePath}${idVenta}/envios-comprobante`);
+    }
+
+    reintentarEnvioComprobante(idVenta: number, idEnvio: string): Observable<void> {
+        return this.http.post<void>(`${this.basePath}${idVenta}/envios-comprobante/${idEnvio}/reintentar`, {});
+    }
+
     getInformeContable(fechaInicial: string, fechaFinal: string, serie: string, tipoDoc: string): Observable<InformeContableInterface[]> {
         return this.http.get<InformeContableInterface[]>(this.basePath+ 'InformeContableVenta/' + fechaInicial + '/' + fechaFinal+ '/' + serie+ '/' + tipoDoc);
     }
@@ -109,6 +117,8 @@ export class VentaService {
         bTurnoIndependiente: boolean,
         usarClienteGenerico: boolean,
         confirmarEmisionSinConfiguracionSunat = false,
+        correoComprobante: string | null = null,
+        telefonoComprobante: string | null = null,
     ): Observable<ApiResponse<ImpresionDTO[]>> {
 
         const body = {
@@ -122,6 +132,8 @@ export class VentaService {
             usarClienteGenerico: usarClienteGenerico,
             confirmarEmisionSinConfiguracionSunat:
                 confirmarEmisionSinConfiguracionSunat,
+            CorreoComprobante: correoComprobante,
+            TelefonoComprobante: telefonoComprobante,
         };
 
         return this.http.post<ApiResponse<ImpresionDTO[]>>(this.basePath + 'grabardocumentoventa', body);

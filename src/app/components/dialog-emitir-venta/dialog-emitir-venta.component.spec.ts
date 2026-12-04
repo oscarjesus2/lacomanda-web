@@ -79,6 +79,33 @@ describe('DialogEmitirVentaComponent - caja y turno', () => {
     expect(component.tipoCambioVenta).toBe('3.8');
   });
 
+  it('selecciona la caja de la estación aunque otra sea la predeterminada', async () => {
+    const { component, cajaService } = crear();
+    component.contextoCaja = { idCaja: 2, idTurno: 20 };
+    cajaService.getAllCaja.and.returnValue(of({ Data: [
+      caja(1, { IdTurno: 10, TipoCambio: 1, TipoCambioVenta: 1 }, true),
+      caja(2, { IdTurno: 20, TipoCambio: 3.7, TipoCambioVenta: 3.8 }),
+    ] }));
+
+    await (component as any).initializeCaja();
+
+    expect(component.cajaSeleccionada).toBe(2);
+    expect(cajaService.getTipoDocumentoByCaja).toHaveBeenCalledWith(2);
+  });
+
+  it('no cambia a otra caja cuando el turno de la estación ha cambiado', async () => {
+    const { component, cajaService } = crear();
+    component.contextoCaja = { idCaja: 2, idTurno: 20 };
+    cajaService.getAllCaja.and.returnValue(of({ Data: [
+      caja(1, { IdTurno: 10, TipoCambio: 1, TipoCambioVenta: 1 }, true),
+      caja(2, { IdTurno: 21, TipoCambio: 1, TipoCambioVenta: 1 }),
+    ] }));
+
+    await expectAsync((component as any).initializeCaja())
+      .toBeRejectedWithError(/turno ha cambiado/);
+    expect(component.cajaSeleccionada).toBe(0);
+  });
+
   it('no ofrece cajas activas que no tengan turno abierto', async () => {
     const { component, cajaService } = crear();
     cajaService.getAllCaja.and.returnValue(of({

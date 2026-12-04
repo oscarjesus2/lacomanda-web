@@ -39,6 +39,7 @@ export interface VentaDirectaPago {
 
 export interface EmitirVentaDirectaRequest {
   IdCaja: number;
+  IdTurnoEsperado?: number;
   IdTipoDocumento: number;
   FechaDocumento?: string;
   Observacion?: string;
@@ -46,6 +47,8 @@ export interface EmitirVentaDirectaRequest {
   ConfirmarEmisionSinConfiguracionSunat?: boolean;
   VentaAlCredito?: boolean;
   Cliente: Cliente | null;
+  CorreoComprobante?: string | null;
+  TelefonoComprobante?: string | null;
   Detalles: VentaDirectaDetalle[];
   Pagos: VentaDirectaPago[];
 }

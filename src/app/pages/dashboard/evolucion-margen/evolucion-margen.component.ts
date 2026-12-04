@@ -10,6 +10,8 @@ import {
 } from '@angular/core';
 import * as d3 from 'd3';
 import { Subscription } from 'rxjs';
+import Swal from 'sweetalert2';
+import { ExportarDashboardExcelService } from 'src/app/services/exportar-dashboard-excel.service';
 import { EvolucionMargenDashboard } from 'src/app/models/dashboard-ejecutivo.models';
 import { ConfiguracionService } from 'src/app/services/configuracion.service';
 import { DashboardReportesService } from 'src/app/services/dashboard-reportes.service';
@@ -29,6 +31,7 @@ export class EvolucionMargenComponent implements AfterViewInit, OnChanges, OnDes
   data?: EvolucionMargenDashboard;
   loading = false;
   error = false;
+  exportando = false;
   simboloMoneda = '';
   private viewReady = false;
   private request?: Subscription;
@@ -37,7 +40,8 @@ export class EvolucionMargenComponent implements AfterViewInit, OnChanges, OnDes
   constructor(
     private readonly reportesService: DashboardReportesService,
     configuracionService: ConfiguracionService,
-    private readonly textos: TenantTextCatalogService
+    private readonly textos: TenantTextCatalogService,
+    private readonly excel: ExportarDashboardExcelService
   ) {
     this.simboloMoneda = configuracionService.snapshot?.SimboloMoneda ?? '';
   }
@@ -56,6 +60,29 @@ export class EvolucionMargenComponent implements AfterViewInit, OnChanges, OnDes
   ngOnDestroy(): void {
     this.request?.unsubscribe();
     this.resizeObserver?.disconnect();
+  }
+
+  exportarExcel(): void {
+    const data = this.data;
+    if (!data || this.loading || this.exportando) return;
+    const enfoque = this.enfoque;
+    this.exportando = true;
+    this.reportesService.obtenerDetalleVentas(data.FechaDesde, data.FechaHasta, enfoque).subscribe({
+      next: ventas => {
+        try {
+          if (this.data !== data || this.enfoque !== enfoque || this.loading) throw new Error('DATA_CHANGED');
+          this.excel.margen(data, ventas, enfoque);
+        } catch {
+          this.mostrarErrorExportacion();
+        }
+        this.exportando = false;
+      },
+      error: () => { this.exportando = false; this.mostrarErrorExportacion(); }
+    });
+  }
+
+  private mostrarErrorExportacion(): void {
+    void Swal.fire(this.textos.get('exportExcelErrorTitle'), this.textos.get('exportExcelError'), 'error');
   }
 
   private cargar(): void {

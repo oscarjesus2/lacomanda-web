@@ -108,13 +108,34 @@
             <input matInput formControlName="direccion">
           </mat-form-field>
 
+        </div>
+
+        <div formGroupName="cliente">
           <mat-form-field appearance="fill" class="form-field form-field--grow">
             <mat-label>{{ 'email' | tenantText }}</mat-label>
-            <input matInput formControlName="correo" placeholder="pat@example.com" />
-            <mat-error *ngIf="form.get('cliente.correo').hasError('pattern')">
+            <input matInput type="email" formControlName="correo" placeholder="cliente@ejemplo.com" />
+            <mat-error *ngIf="form.get('cliente.correo').hasError('email')">
               {{ 'invalidEmailFormat' | tenantText }}
             </mat-error>
           </mat-form-field>
+
+          <div class="form-phone-row">
+            <mat-form-field appearance="fill" class="form-field form-field--phone-prefix">
+              <mat-label>{{ 'receiptPhonePrefix' | tenantText }}</mat-label>
+              <input matInput type="tel" formControlName="prefijoTelefono" maxlength="4" autocomplete="tel-country-code">
+              <mat-error *ngIf="form.get('cliente.prefijoTelefono').invalid">
+                {{ 'invalidReceiptPhonePrefix' | tenantText }}
+              </mat-error>
+            </mat-form-field>
+
+            <mat-form-field appearance="fill" class="form-field form-field--phone-number">
+              <mat-label>{{ 'receiptWhatsAppPhone' | tenantText }}</mat-label>
+              <input matInput type="tel" inputmode="numeric" formControlName="telefono" maxlength="14" autocomplete="tel-national">
+              <mat-error *ngIf="form.get('cliente.telefono').invalid">
+                {{ 'invalidReceiptPhone' | tenantText }}
+              </mat-error>
+            </mat-form-field>
+          </div>
         </div>
 
         <!-- Botón para añadir datos del cliente (FS-ES, bloque oculto) -->

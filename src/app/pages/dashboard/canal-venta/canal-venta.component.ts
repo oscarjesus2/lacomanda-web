@@ -8,6 +8,7 @@ import { formatDate } from '@angular/common';
 import { StorageService } from 'src/app/services/storage.service';
 import { ConfiguracionService } from 'src/app/services/configuracion.service';
 import { DashboardEnfoqueFecha } from 'src/app/models/dashboard-filtro.models';
+import { ExportarReportesOperativosService } from 'src/app/services/exportar-reportes-operativos.service';
 @Component({
   selector: 'app-canal-venta',
   templateUrl: './canal-venta.component.html',
@@ -23,6 +24,9 @@ export class CanalVentaComponent implements OnInit, OnChanges, OnDestroy  {
   totalVentaLlevar: number;
   totalVentaDelivery: number;
   sinDatos = false;
+  cargando = false;
+  exportando = false;
+  private versionConsulta = 0;
   monedaSimbolo = '';
   private data: ventadiariasemanalmensual[];
   private svgRoot;
@@ -35,7 +39,7 @@ export class CanalVentaComponent implements OnInit, OnChanges, OnDestroy  {
   private color;
   private tooltip;
 
-  constructor(private spinnerService: NgxSpinnerService, private ventaService: VentaService,   private storageService: StorageService, private configuracionService: ConfiguracionService,) { }
+  constructor(private spinnerService: NgxSpinnerService, private ventaService: VentaService, private storageService: StorageService, private configuracionService: ConfiguracionService, private exportacion: ExportarReportesOperativosService,) { }
 
   ngOnInit(): void {
     try {
@@ -123,10 +127,12 @@ export class CanalVentaComponent implements OnInit, OnChanges, OnDestroy  {
   }
 
   async getVentasPorCanal(fechaInicial: string, fechaFinal: string) {
-    
+    const version = ++this.versionConsulta;
+    this.cargando = true;
     this.spinnerService.show('canalVentaSpinner');
-
+    try {
       const data = await this.ventaService.getVentasPorCanal(fechaInicial, fechaFinal, this.enfoque).toPromise();
+      if (version !== this.versionConsulta) return;
       this.data = data;
       this.sinDatos = !this.data || this.data.length === 0;
 
@@ -134,7 +140,17 @@ export class CanalVentaComponent implements OnInit, OnChanges, OnDestroy  {
       this.totalVentaLlevar = this.data.reduce((acc, venta) => {return venta.Agrupado==='Para Llevar'? acc + venta.Total: acc}, 0);
       this.totalVentaDelivery = this.data.reduce((acc, venta) => {return venta.Agrupado==='Delivery'? acc + venta.Total: acc}, 0);
       this.updateChart();
-      this.spinnerService.hide('canalVentaSpinner');
+    } finally {
+      if (version === this.versionConsulta) { this.cargando = false; this.spinnerService.hide('canalVentaSpinner'); }
+    }
+  }
+
+  async exportarExcel(): Promise<void> {
+    if (!this.data || this.cargando || this.exportando) return;
+    const data = this.data, version = this.versionConsulta;
+    this.exportando = true;
+    try { await this.exportacion.operativo('canal', formatDate(this.fechaInicial, 'yyyy-MM-dd', 'en-US'), formatDate(this.fechaFinal, 'yyyy-MM-dd', 'en-US'), this.enfoque, data, '', () => this.versionConsulta === version && !this.cargando); }
+    finally { this.exportando = false; }
   }
 
 

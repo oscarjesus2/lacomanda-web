@@ -14,6 +14,10 @@ export class CobrosOnlineSinPedidoService {
 
   constructor(private readonly http: HttpClient) {}
 
+  obtenerEstadoCobroMovil(): Observable<ApiResponse<boolean>> {
+    return this.http.get<ApiResponse<boolean>>(`${this.basePath}/estado-cobro-movil`);
+  }
+
   listar(): Observable<ApiResponse<CobroOnlineSinPedido[]>> {
     return this.http.get<ApiResponse<CobroOnlineSinPedido[]>>(this.basePath);
   }

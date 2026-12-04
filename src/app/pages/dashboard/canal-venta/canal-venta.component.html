@@ -1,4 +1,5 @@
 <div class="report report-panel">
+  <button type="button" class="report-export" [disabled]="cargando || exportando || sinDatos" (click)="exportarExcel()" [attr.aria-label]="'exportExcel' | tenantText" [title]="'exportExcel' | tenantText"><span class="material-icons" aria-hidden="true">download</span></button>
 
   <ngx-spinner
     bdColor="rgba(0, 0, 0, 0.35)"

@@ -98,7 +98,7 @@ describe('MenuVentasComponent por licencia', () => {
     expect(visibles).toContain('Bancos');
   });
 
-  it('reserva las tres herramientas internas al usuario de soporte', () => {
+  it('reserva las herramientas internas al usuario de soporte', () => {
     const component = crear([
       C.FiscalIntegracion,
       C.OperacionComprobantes,
@@ -115,6 +115,7 @@ describe('MenuVentasComponent por licencia', () => {
     expect(sinSoporte).not.toContain('Facturación electrónica');
     expect(sinSoporte).not.toContain('Monitor SUNAT');
     expect(sinSoporte).not.toContain('Cobro móvil');
+    expect(sinSoporte).not.toContain('WhatsApp Meta');
 
     (component as any).esUsuarioSoporteLaComanda = true;
     const conSoporte = component.itemsVisibles(configuracion)
@@ -122,6 +123,7 @@ describe('MenuVentasComponent por licencia', () => {
     expect(conSoporte).toContain('Facturación electrónica');
     expect(conSoporte).toContain('Monitor SUNAT');
     expect(conSoporte).toContain('Cobro móvil');
+    expect(conSoporte).toContain('WhatsApp Meta');
   });
 
   it('muestra el monitor AEAT únicamente para soporte en España', () => {

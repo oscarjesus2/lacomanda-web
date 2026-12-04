@@ -3,6 +3,7 @@ export class ventadiariasemanalmensual {
 
     public Agrupado: string;
     public Producto: string;
+    public IdProducto?: number;
     public Total: number;
     public Cantidad: number;
     public Transacciones: number;

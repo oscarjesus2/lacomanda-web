@@ -1956,6 +1956,26 @@ body {
   flex: 1 1 320px;
 }
 
+/* Fila compartida para prefijo internacional y número telefónico. */
+.form-phone-row {
+  display: flex;
+  flex-wrap: nowrap;
+  gap: 10px;
+  min-width: 0;
+}
+
+.form-phone-row .mat-mdc-form-field.form-field--phone-prefix {
+  flex: 0 0 104px !important;
+  width: 104px !important;
+  min-width: 0;
+}
+
+.form-phone-row .mat-mdc-form-field.form-field--phone-number {
+  flex: 1 1 0 !important;
+  width: auto !important;
+  min-width: 0;
+}
+
 /* Ayuda persistente para campos cuyo propósito necesita una explicación.
    Se combina con subscriptSizing="dynamic" para permitir varias líneas sin
    recortar el texto ni invadir la siguiente fila del formulario. */
@@ -7311,3 +7331,9 @@ body.teclado-en-pantalla .cdk-global-overlay-wrapper .mant-panel {
 .warehouse-chart__row strong { white-space: nowrap; font-variant-numeric: tabular-nums; }
 @media (max-width: 800px) { .warehouse-executive__grid { grid-template-columns: 1fr; } }
 .warehouse-chart__bar--negative { background: #b42318; }
+
+/* Acción de exportación reutilizable en los reportes. */
+.report-export { float: right; display: inline-flex; align-items: center; justify-content: center; width: 34px; height: 34px; margin: -4px -4px 4px 8px; border: 1px solid var(--color-border); border-radius: var(--radius-md); background: var(--color-surface); color: var(--color-primary); cursor: pointer; }
+.report-export .material-icons { font-size: 19px; }
+.report-export:hover:not(:disabled) { background: var(--color-surface-warm); }
+.report-export:disabled { opacity: .45; cursor: default; }

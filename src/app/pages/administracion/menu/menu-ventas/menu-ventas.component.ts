@@ -55,6 +55,7 @@ import { AeatConfigurationComponent } from 'src/app/components/mantenimiento/aea
 import { CpeEnvioMonitorComponent } from 'src/app/components/mantenimiento/cpe-envio-monitor/cpe-envio-monitor.component';
 import { AeatEnvioMonitorComponent } from 'src/app/components/mantenimiento/aeat-envio-monitor/aeat-envio-monitor.component';
 import { PagoCuentaOnlineConfigurationComponent } from 'src/app/components/mantenimiento/pago-cuenta-online-configuration/pago-cuenta-online-configuration.component';
+import { WhatsappMetaConfigurationComponent } from 'src/app/components/mantenimiento/whatsapp-meta-configuration/whatsapp-meta-configuration.component';
 import { LibroReclamacionesMantenimientoComponent } from 'src/app/components/mantenimiento/libro-reclamaciones-mantenimiento/libro-reclamaciones-mantenimiento.component';
 import { ConfiguracionService } from 'src/app/services/configuracion.service';
 import { UsuarioService } from 'src/app/services/usuario.service';
@@ -179,7 +180,8 @@ export class MenuVentasComponent implements OnInit {
         { title: 'Sistema fiscal AEAT', route: '/ventas/configuracion-aeat', icon: 'account_balance', label: 'Sistema fiscal AEAT', feature: C.FiscalIntegracion, soloEspana: true, soloSoporteLaComanda: true },
         { title: 'Monitor de envíos SUNAT', route: '/ventas/monitor-envios-sunat', icon: 'outbox', label: 'Monitor SUNAT', monitorEnviosSunat: true, feature: C.FiscalIntegracion, soloPeru: true, soloSoporteLaComanda: true },
         { title: 'Monitor de registros AEAT', route: '/ventas/monitor-envios-aeat', icon: 'fact_check', label: 'Monitor AEAT', monitorEnviosAeat: true, feature: C.FiscalIntegracion, soloEspana: true, soloSoporteLaComanda: true },
-        { title: 'Cobro móvil de la cuenta', route: '/ventas/configuracion-pago-cuenta-online', icon: 'payments', label: 'Cobro móvil', feature: C.VentasPagoCuentaOnline, soloPagoMovil: true, soloSoporteLaComanda: true }
+        { title: 'Cobro móvil de la cuenta', route: '/ventas/configuracion-pago-cuenta-online', icon: 'payments', label: 'Cobro móvil', feature: C.VentasPagoCuentaOnline, soloPagoMovil: true, soloSoporteLaComanda: true },
+        { title: 'Configuración WhatsApp Meta', route: '/ventas/configuracion-whatsapp-meta', icon: 'chat', label: 'WhatsApp Meta', soloSoporteLaComanda: true }
       ]
     }
   ];
@@ -368,6 +370,10 @@ export class MenuVentasComponent implements OnInit {
     if (item.title === 'Cobro móvil de la cuenta')
     {
       this.OpenPagoCuentaOnlineConfigurationComponent();
+    }
+    if (item.title === 'Configuración WhatsApp Meta')
+    {
+      this.OpenWhatsappMetaConfigurationComponent();
     }
     if (item.title === 'Descuentos')
     {
@@ -774,6 +780,17 @@ export class MenuVentasComponent implements OnInit {
       hasBackdrop: true,
       width: '1280px',
       height: '852px',
+      maxWidth: 'calc(100vw - 32px)',
+      maxHeight: 'calc(100vh - 32px)',
+      panelClass: 'dialog-window--workspace',
+    });
+  }
+
+  OpenWhatsappMetaConfigurationComponent(): void {
+    this.dialog.open(WhatsappMetaConfigurationComponent, {
+      disableClose: true,
+      hasBackdrop: true,
+      width: '980px',
       maxWidth: 'calc(100vw - 32px)',
       maxHeight: 'calc(100vh - 32px)',
       panelClass: 'dialog-window--workspace',

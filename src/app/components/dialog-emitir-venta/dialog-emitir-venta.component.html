@@ -10,6 +10,7 @@
     <mat-icon>bolt</mat-icon>
     <div>
       <strong>Venta directa</strong>
+      <div *ngIf="contextoCaja">{{ 'quickSaleNoKitchen' | tenantText }}</div>
     </div>
   </div>
 
@@ -20,6 +21,7 @@
         [(ngModel)]="cajaSeleccionada"
         name="caja"
         required
+        [disabled]="!!contextoCaja"
         (selectionChange)="onCajaSeleccionada($event.value)"
       >
         <mat-option *ngFor="let caja of listCaja" [value]="caja.IdCaja">

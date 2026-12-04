@@ -40,6 +40,7 @@ describe('SolicitudesAutorizacionRealtimeService', () => {
       usuarioService as any,
       licencia as any,
       zone,
+      { get: (key: string) => key } as any,
     );
 
     return { servicio, api, comprobantesApi, licencia };

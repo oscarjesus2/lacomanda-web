@@ -46,6 +46,7 @@ import { validarSolicitudVentaDirecta } from '../dialog-emitir-venta/venta-direc
 import { ReprintFormat, ReprintFormatService } from 'src/app/services/reprint-format.service';
 import { PagoCuentaOnlinePendiente } from 'src/app/models/mesa-cliente.models';
 import { MesaClienteService } from 'src/app/services/mesa-cliente.service';
+import { prefijoTelefonoPorPais, telefonoComprobante } from './telefono-comprobante';
 
 
 @Component({
@@ -190,7 +191,9 @@ export class DialogEmitirComprobanteComponent implements OnInit {
         ruc: [this.cliente.NumeroIdentificacion, [Validators.required]],
         razonSocial: [this.cliente.RazonSocial, [Validators.required, this.razonSocialValidator()]],
         direccion: [this.cliente.Direccion],
-        correo: [this.cliente.Email, [Validators.pattern(this.emailPattern)]]
+        correo: [this.cliente.Email, [Validators.email]],
+        prefijoTelefono: [prefijoTelefonoPorPais(this.configuracionService.snapshot?.PaisISO2), [Validators.pattern(/^\+[1-9][0-9]{0,2}$/)]],
+        telefono: ['', [Validators.pattern(/^[0-9]{1,14}$/)]]
       })
     });
   }
@@ -200,6 +203,10 @@ export class DialogEmitirComprobanteComponent implements OnInit {
     // Cargar configuración y monedas del país
     this.configuracionService.get().subscribe(cfg => {
       this.config = cfg;
+      const prefijo = this.form.get('cliente.prefijoTelefono');
+      if (prefijo?.pristine) {
+        prefijo.setValue(prefijoTelefonoPorPais(cfg?.PaisISO2));
+      }
       if (cfg?.PaisISO2) {
         this.monedaService.getMonedaPorPais(cfg.PaisISO2).subscribe(res => {
           const monedas = res?.Data ?? [];
@@ -229,6 +236,13 @@ export class DialogEmitirComprobanteComponent implements OnInit {
 
     this.form.get('cliente.ruc')?.valueChanges.subscribe(() => {
       this.form.get('cliente.razonSocial')?.updateValueAndValidity();
+    });
+
+    this.form.get('cliente.prefijoTelefono')?.valueChanges.subscribe(() => {
+      const telefono = this.form.get('cliente.telefono');
+      if (telefono?.hasError('invalidCompletePhone')) {
+        telefono.updateValueAndValidity({ emitEvent: false });
+      }
     });
   }
 
@@ -575,7 +589,7 @@ export class DialogEmitirComprobanteComponent implements OnInit {
     this.mostrarDatosCliente = true;
     // Abrir vacío — sin valores por defecto
     const clienteGrp = this.form.get('cliente') as FormGroup;
-    clienteGrp.patchValue({ tipoIdentidad: null, ruc: '', razonSocial: '', direccion: '', correo: '' });
+    clienteGrp.patchValue({ tipoIdentidad: null, ruc: '', razonSocial: '', direccion: '' });
     this.etiquetaCliente = '';
     this.actualizarValidadoresCliente();
     this.updateRucValidator();
@@ -587,7 +601,7 @@ export class DialogEmitirComprobanteComponent implements OnInit {
     this.mostrarDatosCliente = false;
     // Limpiar campos
     const clienteGrp = this.form.get('cliente') as FormGroup;
-    clienteGrp.patchValue({ tipoIdentidad: null, ruc: '', razonSocial: '', direccion: '', correo: '' });
+    clienteGrp.patchValue({ tipoIdentidad: null, ruc: '', razonSocial: '', direccion: '' });
     this.actualizarValidadoresCliente();
   }
 
@@ -779,6 +793,22 @@ export class DialogEmitirComprobanteComponent implements OnInit {
 
   cmdCobrarClick(): void {
     try {
+      const telefono = String(this.form.get('cliente.telefono')?.value ?? '').trim();
+      const prefijo = this.form.get('cliente.prefijoTelefono');
+      if (this.form.get('cliente.correo')?.invalid || this.form.get('cliente.telefono')?.invalid
+          || (telefono && (prefijo?.invalid || !this.telefonoComprobante()))) {
+        this.form.get('cliente.correo')?.markAsTouched();
+        this.form.get('cliente.telefono')?.markAsTouched();
+        if (telefono && !prefijo?.value?.trim()) {
+          prefijo?.setErrors({ required: true });
+        }
+        if (telefono && prefijo?.valid && !this.telefonoComprobante()) {
+          this.form.get('cliente.telefono')?.setErrors({ invalidCompletePhone: true });
+        }
+        prefijo?.markAsTouched();
+        Swal.fire(this.texts.get('validation'), this.texts.get('invalidReceiptContact'), 'warning');
+        return;
+      }
       this.tipoDocumento.IdTipoDocumento = this.form.get('idTipoDoc')?.value;
 
       // ── Calcular si el backend usará cliente genérico ────────────────
@@ -1276,6 +1306,7 @@ export class DialogEmitirComprobanteComponent implements OnInit {
         : new Date();
       const request: EmitirVentaDirectaRequest = {
         IdCaja: this.idCaja,
+        IdTurnoEsperado: this.data.idTurnoEsperado,
         IdTipoDocumento: this.tipoDocumento.IdTipoDocumento,
         FechaDocumento: this.fechaLocalIso(fecha),
         Observacion: this.pedidoCab.Observacion,
@@ -1284,6 +1315,8 @@ export class DialogEmitirComprobanteComponent implements OnInit {
           confirmarEmisionSinConfiguracionSunat,
         VentaAlCredito: this.ChkVentaAlCredito,
         Cliente: usarClienteGenerico ? null : this.cliente,
+        CorreoComprobante: this.form.get('cliente.correo')?.value?.trim() || null,
+        TelefonoComprobante: this.telefonoComprobante(),
         Detalles: (this.pedidoCab.ListaPedidoDet ?? []).map(detalle => ({
           IdProducto: detalle.Producto.IdProducto,
           Cantidad: detalle.Cantidad,
@@ -1316,6 +1349,8 @@ export class DialogEmitirComprobanteComponent implements OnInit {
         this.listaDescuentoCodigo, listPago, this.bTurnoIndenpendiente,
         usarClienteGenerico,
         confirmarEmisionSinConfiguracionSunat,
+        this.form.get('cliente.correo')?.value?.trim() || null,
+        this.telefonoComprobante(),
       ).toPromise();
     }
     if (resultGenerateComprobante.Success) {
@@ -1332,6 +1367,13 @@ export class DialogEmitirComprobanteComponent implements OnInit {
     const month = String(fecha.getMonth() + 1).padStart(2, '0');
     const day = String(fecha.getDate()).padStart(2, '0');
     return `${year}-${month}-${day}`;
+  }
+
+  private telefonoComprobante(): string | null {
+    return telefonoComprobante(
+      this.form.get('cliente.prefijoTelefono')?.value,
+      this.form.get('cliente.telefono')?.value,
+    );
   }
 
   buscarCliente(): void {
