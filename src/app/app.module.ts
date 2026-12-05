@@ -53,6 +53,7 @@ import { DialogTurnoComponent } from './components/dialog-turno/dialog-turno.com
 import { DialogCerrarTurnoComponent } from './components/dialog-cerrar-turno/dialog-cerrar-turno.component';
 import { HeaderComponent } from './shared/header/header.component';
 import { ProcessingIndicatorComponent } from './shared/processing-indicator/processing-indicator.component';
+import { AvisoSesionComponent } from './shared/aviso-sesion.component';
 import { VentasDiariasComponent } from './pages/dashboard/ventas-diarias/ventas-diarias.component';
 import { PopularidadPlatosComponent } from './pages/dashboard/popularidad-platos/popularidad-platos.component';
 import { CanalVentaComponent } from './pages/dashboard/canal-venta/canal-venta.component';
@@ -216,6 +217,7 @@ export const MY_DATE_FORMATS = {
     DialogCerrarTurnoComponent,
     HeaderComponent,
     ProcessingIndicatorComponent,
+    AvisoSesionComponent,
     VentasDiariasComponent,
     PopularidadPlatosComponent,
     CanalVentaComponent,
