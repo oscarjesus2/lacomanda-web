@@ -8,6 +8,7 @@ import {
   ReintentarEnviosCpeResultado,
 } from 'src/app/models/cpe-envio-monitor.models';
 import { environment } from 'src/environments/environment';
+import { ClienteCorreccionVenta } from 'src/app/interfaces/correccion-venta.interface';
 
 @Injectable({ providedIn: 'root' })
 export class CpeEnvioMonitorService {
@@ -39,6 +40,19 @@ export class CpeEnvioMonitorService {
     return this.http.post<ApiResponse<ReintentarEnviosCpeResultado>>(
       `${this.basePath}/reintentos`,
       { IdVentas: idVentas, Operacion: operacion },
+    );
+  }
+
+  corregirRuc(idVenta: number, ruc: string, razonSocial: string): Observable<ApiResponse<boolean>> {
+    return this.http.post<ApiResponse<boolean>>(
+      `${environment.apiUrl}/notificaciones/comprobantes-fiscales-pendientes/${idVenta}/corregir-ruc`,
+      { Ruc: ruc, RazonSocial: razonSocial },
+    );
+  }
+
+  receptor(idVenta: number): Observable<ApiResponse<ClienteCorreccionVenta>> {
+    return this.http.get<ApiResponse<ClienteCorreccionVenta>>(
+      `${environment.apiUrl}/notificaciones/comprobantes-fiscales-pendientes/${idVenta}/receptor`,
     );
   }
 }

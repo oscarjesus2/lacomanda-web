@@ -8,6 +8,7 @@ import { AeatEnvioMonitorService } from 'src/app/services/aeat-envio-monitor.ser
 import { Notificar } from 'src/app/shared/notificaciones';
 import { firstValueFrom } from 'rxjs';
 import { CpeEnvioMonitorService } from 'src/app/services/cpe-envio-monitor.service';
+import Swal from 'sweetalert2';
 
 @Component({
   selector: 'app-dialog-comprobantes-fiscales-pendientes',
@@ -46,6 +47,10 @@ implements OnInit, OnDestroy {
   }
 
   async corregir(comprobante: ComprobanteFiscalPendiente): Promise<void> {
+    if (comprobante.AccionCodigo === 'CORREGIR_RUC_1083') {
+      await this.corregirRuc(comprobante);
+      return;
+    }
     if (comprobante.AccionCodigo.startsWith('REINTENTAR_ENVIO_')) {
       await this.reintentarEnvio(comprobante);
       return;
@@ -73,6 +78,56 @@ implements OnInit, OnDestroy {
 
   claveProcesamiento(comprobante: ComprobanteFiscalPendiente): number {
     return comprobante.IdRegistroFiscal ?? -comprobante.IdVenta;
+  }
+
+  private async corregirRuc(comprobante: ComprobanteFiscalPendiente): Promise<void> {
+    const key = this.claveProcesamiento(comprobante);
+    if (this.procesando.has(key)) return;
+    this.procesando.add(key);
+    try {
+      const preparacion = await firstValueFrom(this.cpe.receptor(comprobante.IdVenta));
+      if (!preparacion.Success || !preparacion.Data) return;
+      const cliente = preparacion.Data;
+      const resultado = await Swal.fire({
+        title: `Corregir RUC de ${comprobante.NumeroDocumento}`,
+        html: '<p>Comprueba el RUC y la razón social en SUNAT. Se conservará el número del comprobante.</p>' +
+          '<label for="ruc-correccion">RUC correcto</label>' +
+          '<input id="ruc-correccion" class="swal2-input" inputmode="numeric" maxlength="11" autocomplete="off">' +
+          '<label for="razon-correccion">Razón social</label>' +
+          '<input id="razon-correccion" class="swal2-input" maxlength="150" autocomplete="off">',
+        showCancelButton: true,
+        confirmButtonText: 'Corregir y enviar',
+        cancelButtonText: 'Cancelar',
+        didOpen: () => {
+          const contenido = Swal.getHtmlContainer();
+          const ruc = contenido?.querySelector<HTMLInputElement>('#ruc-correccion');
+          const razon = contenido?.querySelector<HTMLInputElement>('#razon-correccion');
+          if (ruc) ruc.value = cliente.NumeroIdentificacion ?? '';
+          if (razon) razon.value = cliente.RazonSocial ?? '';
+        },
+        preConfirm: () => {
+          const contenido = Swal.getHtmlContainer();
+          const ruc = contenido?.querySelector<HTMLInputElement>('#ruc-correccion')?.value.trim() ?? '';
+          const razonSocial = contenido?.querySelector<HTMLInputElement>('#razon-correccion')?.value.trim() ?? '';
+          if (!/^\d{11}$/.test(ruc) || !razonSocial || ruc === cliente.NumeroIdentificacion?.trim()) {
+            Swal.showValidationMessage('Ingresa un RUC diferente de 11 dígitos y la razón social.');
+            return false;
+          }
+          return { ruc, razonSocial };
+        },
+      });
+      if (!resultado.isConfirmed || !resultado.value) return;
+      const response = await firstValueFrom(this.cpe.corregirRuc(
+        comprobante.IdVenta, resultado.value.ruc, resultado.value.razonSocial));
+      if (response.Success) {
+        await Notificar.exito('Envío programado', 'El comprobante se enviará con el mismo número. Consulta la respuesta de SUNAT y, si ya lo entregaste, facilita la versión corregida al cliente.');
+        await this.notificaciones.sincronizarComprobantesFiscales();
+      }
+    } catch {
+      // El interceptor presenta los errores del backend.
+    } finally {
+      this.procesando.delete(key);
+    }
   }
 
   private async subsanarAeat(

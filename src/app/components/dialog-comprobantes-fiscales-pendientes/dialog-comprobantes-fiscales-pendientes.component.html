@@ -51,7 +51,7 @@
       <button
         mat-raised-button
         color="primary"
-        [disabled]="procesando.has(claveProcesamiento(comprobante))"
+        [disabled]="procesando.has(claveProcesamiento(comprobante)) || comprobante.AccionCodigo === 'REVISAR_1083_SOPORTE'"
         (click)="corregir(comprobante)">
         <mat-icon>
           {{ comprobante.AccionCodigo.startsWith('REINTENTAR_ENVIO_')
@@ -60,6 +60,12 @@
         </mat-icon>
         <ng-container *ngIf="comprobante.AccionCodigo === 'SUBSANAR_REGISTRO'">
           Subsanar registro
+        </ng-container>
+        <ng-container *ngIf="comprobante.AccionCodigo === 'CORREGIR_RUC_1083'">
+          Corregir RUC
+        </ng-container>
+        <ng-container *ngIf="comprobante.AccionCodigo === 'REVISAR_1083_SOPORTE'">
+          Revisión manual
         </ng-container>
         <ng-container *ngIf="comprobante.AccionCodigo.startsWith('REINTENTAR_ENVIO_')">
           Reintentar envío
