@@ -22,12 +22,12 @@ export class EmpleadoService {
     return this.http.get<Empleado>(`${this.basePath }/${id}`);
   }
 
-  createEmpleado(empleado: Empleado): Observable<any> {
-    return this.http.post<Empleado>(this.basePath , empleado);
+  createEmpleado(empleado: Empleado): Observable<ApiResponse<Empleado>> {
+    return this.http.post<ApiResponse<Empleado>>(this.basePath , empleado);
   }
 
-  updateEmpleado(empleado: Empleado): Observable<any> {
-    return this.http.put<Empleado>(`${this.basePath }/${empleado.IdEmpleado}`, empleado);
+  updateEmpleado(empleado: Empleado): Observable<ApiResponse<Empleado>> {
+    return this.http.put<ApiResponse<Empleado>>(`${this.basePath }/${empleado.IdEmpleado}`, empleado);
   }
   
   deleteEmpleado(id: string): Observable<void> {

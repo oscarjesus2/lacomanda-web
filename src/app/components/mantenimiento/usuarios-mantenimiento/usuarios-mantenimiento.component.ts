@@ -2,7 +2,8 @@ import { Component, OnInit, ViewChild } from '@angular/core';
 import { Usuario } from '../../../models/usuario.models';
 
 import Swal from 'sweetalert2';
-import { MatDialogRef } from '@angular/material/dialog';
+import { MatDialog, MatDialogRef } from '@angular/material/dialog';
+import { EmpleadoFormularioDialogComponent } from '../empleado-formulario/empleado-formulario-dialog.component';
 import { NgForm } from '@angular/forms';
 import { MatTableDataSource } from '@angular/material/table';
 import { MatPaginator } from '@angular/material/paginator';
@@ -35,6 +36,9 @@ export class UsuariosMantenimientoComponent implements OnInit {
   empleadosFiltrados: Empleado[];
   limiteUsuarios: number | null = null;
   puedeConfigurarDashboardReportes = false;
+  readonly crearEmpleadoOpcion = '__nuevo_empleado__';
+  private ultimoEmpleadoSeleccionado: number | null = null;
+  private empleadosCreados: Empleado[] = [];
   private usuarioEditadoEstabaActivo = false;
 
   get usuariosActivos(): number {
@@ -43,6 +47,7 @@ export class UsuariosMantenimientoComponent implements OnInit {
 
   constructor(
     private dialogRef: MatDialogRef<UsuariosMantenimientoComponent >,
+    private dialog: MatDialog,
     private usuarioService: UsuarioService,
     private spinnerService: NgxSpinnerService,
     private empleadoService: EmpleadoService,
@@ -142,12 +147,13 @@ cargarEmpleados(): void {
         ...e,
         IdEmpleado: Number(e.IdEmpleado)
       }));
+      this.empleadosCreados.forEach(creado => {
+        if (!this.listEmpleado.some(empleado => empleado.IdEmpleado === creado.IdEmpleado)) {
+          this.listEmpleado.push(creado);
+        }
+      });
       this.empleadosFiltrados = this.listEmpleado;
 
-      // si ya hay usuario cargado en edición, alinea el tipo
-      if (this.usuario?.IdEmpleado != null) {
-        this.usuario.IdEmpleado = Number(this.usuario.IdEmpleado);
-      }
       this.spinnerService.hide();
     } else {
       this.spinnerService.hide();
@@ -155,13 +161,35 @@ cargarEmpleados(): void {
     }
   });
 }
-  onInputChange(valor: string) {
-  this.filtrarEmpleados(valor);
-
-  if (!valor?.trim()) {
-    this.usuario.IdEmpleado = null;
+  onInputChange(valor: string): void {
+    this.filtrarEmpleados(valor);
   }
-}
+
+  onEmpleadoSeleccionado(valor: number | string): void {
+    if (valor !== this.crearEmpleadoOpcion) {
+      this.ultimoEmpleadoSeleccionado = Number(valor);
+      return;
+    }
+
+    this.usuario.IdEmpleado = this.ultimoEmpleadoSeleccionado;
+    this.dialog.open(EmpleadoFormularioDialogComponent, {
+      width: '700px',
+      maxWidth: '95vw',
+      disableClose: true,
+    }).afterClosed().subscribe((empleado: Empleado | undefined) => {
+      if (!empleado) {
+        this.empleadosFiltrados = this.listEmpleado;
+        return;
+      }
+      const nuevo = { ...empleado, IdEmpleado: Number(empleado.IdEmpleado) };
+      this.empleadosCreados = [...this.empleadosCreados.filter(item => item.IdEmpleado !== nuevo.IdEmpleado), nuevo];
+      this.listEmpleado = [...this.listEmpleado.filter(item => item.IdEmpleado !== nuevo.IdEmpleado), nuevo];
+      this.empleadosFiltrados = this.listEmpleado;
+      this.usuario.IdEmpleado = nuevo.IdEmpleado;
+      this.ultimoEmpleadoSeleccionado = nuevo.IdEmpleado;
+      this.usuarioForm?.controls['empleado']?.markAsDirty();
+    });
+  }
 
   onNivelUsuarioChange(): void {
     if (this.usuario.IdNivel !== NivelUsuarioEnum.Administrador) {
@@ -229,7 +257,12 @@ cargarEmpleados(): void {
 
 
   onSubmit(): void {
-    if (this.usuarioForm.invalid) {
+    const empleadoValido = typeof this.usuario.IdEmpleado === 'number' &&
+      this.listEmpleado.some(empleado => empleado.IdEmpleado === this.usuario.IdEmpleado);
+    if (!empleadoValido && this.usuarioForm.controls['empleado']) {
+      this.usuarioForm.controls['empleado'].setErrors({ empleadoInvalido: true });
+    }
+    if (this.usuarioForm.invalid || !empleadoValido) {
         this.markFormTouchedAndDirty(this.usuarioForm);
         return;
     }
@@ -284,6 +317,7 @@ onEdit(usuario: Usuario): void {
    }
    this.usuarioEditadoEstabaActivo = !!usuario.Activo;
    this.usuario = { ...usuario, IdEmpleado: usuario.IdEmpleado != null ? Number(usuario.IdEmpleado) : null };
+  this.ultimoEmpleadoSeleccionado = this.usuario.IdEmpleado;
   this.showForm = true; // Mostrar formulario al editar
 }
 
@@ -314,6 +348,7 @@ onEdit(usuario: Usuario): void {
   resetForm(): void {
     this.usuario = new Usuario();
     this.usuarioEditadoEstabaActivo = false;
+    this.ultimoEmpleadoSeleccionado = null;
     this.empleadosFiltrados = this.listEmpleado;
   }
 

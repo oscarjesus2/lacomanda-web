@@ -64,62 +64,6 @@
     <mat-paginator [pageSize]="5" [pageSizeOptions]="[5, 10, 20]"></mat-paginator>
   </div></div>
 
-  <!-- Formulario de Empleado, visible solo cuando showForm es true -->
-  <form *ngIf="showForm" #empleadoForm="ngForm" (ngSubmit)="onSubmit()">
-    <!-- Primera línea: Tipo Identidad y RUC -->
-    <div class="form-row">
-      <mat-form-field  appearance="fill">
-        <mat-label>{{ 'identityDocument' | tenantText }}</mat-label>
-        <input matInput [(ngModel)]="empleado.Dni" name="dni" [required]="true" [attr.maxLength]="maxLength"
-          [pattern]="pattern" #dni="ngModel">
-        <mat-error *ngIf="dni.invalid && (dni.dirty || dni.touched)">
-          {{ 'identityRequired' | tenantText }}
-        </mat-error>
-
-      </mat-form-field>
-
-      <mat-form-field class="form-field" appearance="fill">
-        <mat-label>{{ 'name' | tenantText }}</mat-label>
-        <input matInput [(ngModel)]="empleado.Nombre" name="nombre" required #nombre="ngModel">
-        <mat-error *ngIf="nombre.invalid && (nombre.dirty || nombre.touched)">
-          {{ 'nameRequiredField' | tenantText }}
-        </mat-error>
-      </mat-form-field>
-    </div>
-
-    <!-- Tercera línea: Direccion -->
-    <mat-form-field class="full-width" appearance="fill">
-      <mat-label>{{ 'address' | tenantText }}</mat-label>
-      <input matInput [(ngModel)]="empleado.Direccion" name="direccion" required #direccion="ngModel">
-      <mat-error *ngIf="direccion.invalid && (direccion.dirty || direccion.touched)">
-        {{ 'addressRequiredField' | tenantText }}
-      </mat-error>
-    </mat-form-field>
-
-    <div class="form-row">
-      <mat-form-field class="form-field" appearance="fill">
-        <mat-label>{{ 'telephone' | tenantText }}</mat-label>
-        <input matInput [(ngModel)]="empleado.Telefono" name="telefono" required phone #telefono="ngModel">
-        <mat-error *ngIf="telefono.invalid && (telefono.dirty || telefono.touched)">
-          {{ 'validPhoneRequired' | tenantText }}
-        </mat-error>
-      </mat-form-field>
-
-      <mat-form-field appearance="fill">
-        <mat-label>{{ 'status' | tenantText }}</mat-label>
-        <mat-select [(ngModel)]="empleado.Activo" name="estado" required #estado="ngModel">
-          <mat-option [value]="1">{{ 'active' | tenantText }}</mat-option>
-          <mat-option [value]="0">{{ 'inactive' | tenantText }}</mat-option>
-        </mat-select>
-        <mat-error *ngIf="estado.invalid && (estado.dirty || estado.touched)">
-          {{ 'selectState' | tenantText }}
-        </mat-error>
-      </mat-form-field>
-    </div>
-
-    <button mat-raised-button color="primary">
-      {{ (empleado.IdEmpleado ? 'updateAction' : 'save') | tenantText }}
-    </button>
-    <button mat-stroked-button (click)="cancelar()">{{ 'cancel' | tenantText }}</button>
-  </form>
+  <app-empleado-formulario *ngIf="showForm" [empleado]="empleado"
+    (guardado)="empleadoGuardado()" (cancelado)="cancelar()"></app-empleado-formulario>
 </div>
