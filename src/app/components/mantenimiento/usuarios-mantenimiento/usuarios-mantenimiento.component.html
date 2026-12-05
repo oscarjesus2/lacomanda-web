@@ -116,13 +116,18 @@
             (input)="onInputChange($event.target.value)"
             [disabled]="!!usuario.IdUsuario && !usuario.PuedeEditarEmpleado"
             required
+            #empleado="ngModel"
             name="empleado">
-          <mat-autocomplete #auto="matAutocomplete" [displayWith]="displayEmpleado">
+          <mat-autocomplete #auto="matAutocomplete" [displayWith]="displayEmpleado"
+            (optionSelected)="onEmpleadoSeleccionado($event.option.value)">
+            <mat-option [value]="crearEmpleadoOpcion">
+              <mat-icon>person_add</mat-icon> {{ 'newEmployee' | tenantText }}
+            </mat-option>
             <mat-option *ngFor="let item of empleadosFiltrados" [value]="item.IdEmpleado">
               {{ item.Nombre }}
             </mat-option>
           </mat-autocomplete>
-          <mat-error *ngIf="!usuario.IdEmpleado">
+          <mat-error *ngIf="empleado.invalid">
             {{ 'selectValidEmployee' | tenantText }}
           </mat-error>
           <mat-hint *ngIf="usuario.IdUsuario && !usuario.PuedeEditarEmpleado">

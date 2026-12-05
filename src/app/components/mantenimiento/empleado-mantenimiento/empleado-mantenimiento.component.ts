@@ -3,11 +3,9 @@ import { Empleado } from '../../../models/empleado.models';
 
 import Swal from 'sweetalert2';
 import { MatDialogRef } from '@angular/material/dialog';
-import { NgForm, FormControl, Validators } from '@angular/forms';
 import { MatTableDataSource } from '@angular/material/table';
 import { MatPaginator } from '@angular/material/paginator';
 import { NgxSpinnerService } from 'ngx-spinner';
-import { EnumTipoIdentidad } from 'src/app/enums/enum';
 import { EmpleadoService } from 'src/app/services/empleado.service';
 import { Notificar } from 'src/app/shared/notificaciones';
 
@@ -18,7 +16,6 @@ import { Notificar } from 'src/app/shared/notificaciones';
   styleUrls: ['./empleado-mantenimiento.component.css']
 })
 export class EmpleadoMantenimientoComponent implements OnInit {
-  @ViewChild('empleadoForm') empleadoForm: NgForm;
   empleado: Empleado = new Empleado();
   empleados: Empleado[] = [];
   filteredEmpleados= new MatTableDataSource<Empleado>([]);
@@ -81,47 +78,10 @@ export class EmpleadoMantenimientoComponent implements OnInit {
     return empleado.EsTaxista === true || (empleado.EsTaxista as boolean | number) === 1;
   }
 
-  private markFormTouchedAndDirty(form: NgForm): void {
-    Object.values(form.controls).forEach(control => {
-      control.markAsTouched();
-      control.markAsDirty();
-    });
+  empleadoGuardado(): void {
+    this.showForm = false;
+    this.cargarEmpleados();
   }
-
-
-  onSubmit(): void {
-    if (this.empleadoForm.invalid) {
-        this.markFormTouchedAndDirty(this.empleadoForm);
-        return;
-    }
-
-    if (this.empleado.IdEmpleado) {
-        this.empleadoService.updateEmpleado(this.empleado).subscribe(
-            response => {
-                if (response.Success) {
-                    this.cargarEmpleados();
-                    this.showForm = false; // Ocultar formulario al guardar
-                    Notificar.exito('Empleado actualizado', '');
-                } else {
-                    Swal.fire('Error', response.Message || 'Error al actualizar el empleado', 'error');
-                }
-            }
-        );
-    } else {
-        this.empleadoService.createEmpleado(this.empleado).subscribe(
-            response => {
-                if (response.Success) {
-                    this.cargarEmpleados();
-                    this.showForm = false; // Ocultar formulario al guardar
-                    Notificar.exito('Empleado creado', '');
-                } else {
-                    Swal.fire('Error', response.Message || 'Error al crear el empleado', 'error');
-                }
-            }
-        );
-    }
-}
-
 
   onEdit(empleado: Empleado): void {
     this.empleado = { ...empleado};
