@@ -19,6 +19,7 @@ import { TenantTextCatalogService } from 'src/app/services/localization/tenant-t
 import { ReprintFormatService } from 'src/app/services/reprint-format.service';
 import { StorageService } from 'src/app/services/storage.service';
 import { VentaService } from 'src/app/services/venta.service';
+import { VentasGeneralesExcelService } from 'src/app/services/ventas-generales-excel.service';
 import { Notificar } from 'src/app/shared/notificaciones';
 import { DialogCorregirVentaComponent } from '../dialog-corregir-venta/dialog-corregir-venta.component';
 import { DialogEmitirVentaComponent } from '../dialog-emitir-venta/dialog-emitir-venta.component';
@@ -43,6 +44,13 @@ export class DialogVentasgeneralesComponent implements OnInit {
   }
 
   private paginator?: MatPaginator;
+  private consultaAplicada?: {
+    fechaDesde: string;
+    fechaHasta: string;
+    estado: number;
+    estadoPago: number;
+    incluirExpress: boolean;
+  };
   ventas: VentasInterface[] = [];
   dataSource = new MatTableDataSource<VentasInterface>([]);
   displayedColumns = [
@@ -85,6 +93,7 @@ export class DialogVentasgeneralesComponent implements OnInit {
     private readonly configuracionService: ConfiguracionService,
     private readonly reprintFormat: ReprintFormatService,
     private readonly storageService: StorageService,
+    private readonly excel: VentasGeneralesExcelService,
   ) {
     this.dataSource.filterPredicate = (venta, filtro) => [
       venta.Documento, venta.Cliente, venta.NumeroIdentificacion, venta.Caja,
@@ -159,24 +168,73 @@ export class DialogVentasgeneralesComponent implements OnInit {
 
     this.procesando = true;
     this.ventaSeleccionada = null;
+    const consulta = {
+      fechaDesde: this.fechaDesde,
+      fechaHasta: this.fechaHasta,
+      estado: this.estadoSeleccionado,
+      estadoPago: this.estadoPagoSeleccionado,
+      incluirExpress: this.incluirVentasExpress,
+    };
     this.ventaService.getListadoVentas(
-      this.fechaDesde,
-      this.fechaHasta,
-      this.incluirVentasExpress,
-      this.estadoSeleccionado || undefined,
-      this.estadoPagoSeleccionado || undefined,
+      consulta.fechaDesde,
+      consulta.fechaHasta,
+      consulta.incluirExpress,
+      consulta.estado || undefined,
+      consulta.estadoPago || undefined,
     ).pipe(finalize(() => (this.procesando = false)))
       .subscribe({
         next: data => {
+          this.consultaAplicada = consulta;
           this.ventas = data ?? [];
           this.ajustarFiltrosDisponibles();
           this.aplicarFiltro();
         },
         error: () => {
+          this.consultaAplicada = undefined;
           this.ventas = [];
           this.aplicarFiltro();
         },
       });
+  }
+
+  exportarExcel(): void {
+    const consulta = this.consultaAplicada;
+    if (!consulta || this.procesando || this.procesandoAccion || !this.dataSource.filteredData.length) return;
+    try {
+      const ventas = [...this.dataSource.filteredData];
+      const ordenadas = this.dataSource.sort
+        ? this.dataSource.sortData(ventas, this.dataSource.sort)
+        : ventas;
+      this.excel.descargar(ordenadas, {
+        fechaDesde: consulta.fechaDesde,
+        fechaHasta: consulta.fechaHasta,
+        estadoConsultado: this.descripcionEstado(consulta.estado),
+        pagoConsultado: this.descripcionEstadoPago(consulta.estadoPago),
+        pagoFiltrado: this.descripcionEstadoPago(this.estadoPagoSeleccionado),
+        incluirExpress: consulta.incluirExpress,
+        tipoDocumento: this.tipoDocumentoSeleccionado || this.texts.get('allDocumentTypes'),
+        caja: this.cajaSeleccionada || this.texts.get('allRegisters'),
+        busqueda: this.textoFiltro.trim(),
+      });
+    } catch {
+      void Swal.fire(this.texts.get('exportExcelErrorTitle'), this.texts.get('salesExcelExportError'), 'error');
+    }
+  }
+
+  private descripcionEstado(estado: number): string {
+    switch (estado) {
+      case 1: return this.texts.get('generated');
+      case 2: return this.texts.get('voided');
+      case 3: return this.texts.get('replaced');
+      case 4: return this.texts.get('rectified');
+      default: return this.texts.get('allStates');
+    }
+  }
+
+  private descripcionEstadoPago(estado: number): string {
+    if (estado === EstadoPagoVentaEnum.Pagada) return this.texts.get('paid');
+    if (estado === EstadoPagoVentaEnum.Pendiente) return this.texts.get('pending');
+    return this.texts.get('allPaymentStates');
   }
 
   aplicarFiltro(): void {

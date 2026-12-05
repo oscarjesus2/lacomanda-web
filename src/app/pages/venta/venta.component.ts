@@ -181,6 +181,20 @@ export class VentaComponent implements OnInit, AfterViewInit, OnDestroy {
     return this.cantidadEspaciosTablero - this.cantidadEspaciosLibresTablero;
   }
 
+  get cantidadEspaciosOcupados(): number {
+    return this.contarEspaciosPorEstado('busy');
+  }
+
+  get cantidadEspaciosConPrecuenta(): number {
+    return this.contarEspaciosPorEstado('prebill');
+  }
+
+  private contarEspaciosPorEstado(estado: 'busy' | 'prebill'): number {
+    return (this.listaEspaciosTotal ?? []).filter(espacio =>
+      espacio.Numero > 0 && espacio.Visible !== false && this.estadoTableroEspacio(espacio) === estado
+    ).length;
+  }
+
   posicionEnTablero(posicion: number): string | null {
     if (!Number.isInteger(posicion) || posicion < 1 || posicion > ESPACIOS_TABLERO_FILAS * ESPACIOS_TABLERO_COLUMNAS) {
       return null;

@@ -490,6 +490,26 @@ describe('VentaComponent - centro de caja', () => {
     expect(component.cantidadPendientesCobroCanal).toBe(1);
   });
 
+  it('cuenta los espacios por el mismo estado y color del tablero en todos los ambientes', () => {
+    const component = crearComponente();
+    component.listaEspaciosTotal = [
+      { Numero: 1, Visible: true, IdAmbiente: 1, Ocupado: 1, TienePrecuenta: false },
+      { Numero: 2, Visible: true, IdAmbiente: 2, Ocupado: 1, TienePrecuenta: false },
+      { Numero: 3, Visible: true, IdAmbiente: 2, Ocupado: 1, TienePrecuenta: true },
+      { Numero: 4, Visible: true, IdAmbiente: 1, Ocupado: 0, TienePrecuenta: false },
+      { Numero: 5, Visible: true, IdAmbiente: 1, Ocupado: 3, TienePrecuenta: true },
+      { Numero: 6, Visible: true, IdAmbiente: 1, Ocupado: 4, TienePrecuenta: false },
+      { Numero: 7, Visible: false, IdAmbiente: 1, Ocupado: 1, TienePrecuenta: false },
+      { Numero: 0, Visible: true, IdAmbiente: 1, Ocupado: 1, TienePrecuenta: true },
+    ] as any;
+
+    expect(component.cantidadEspaciosOcupados).toBe(2);
+    expect(component.cantidadEspaciosConPrecuenta).toBe(1);
+    component.listaEspaciosTotal[0].TienePrecuenta = true;
+    expect(component.cantidadEspaciosOcupados).toBe(1);
+    expect(component.cantidadEspaciosConPrecuenta).toBe(2);
+  });
+
   it('adapta la guía inicial al canal Llevar', () => {
     const component = crearComponente();
     component.idCanalVentaSelected = CanalVentaEnum.PARA_LLEVAR;
