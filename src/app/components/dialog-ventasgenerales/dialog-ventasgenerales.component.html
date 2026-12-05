@@ -14,16 +14,28 @@
       <h2>{{ 'generalSales' | tenantText }}</h2>
       <p>{{ 'salesHubSubtitle' | tenantText }}</p>
     </div>
-    <button
-      *ngIf="ventaDirectaHabilitada"
-      mat-raised-button
-      color="primary"
-      type="button"
-      (click)="OpenDialogEmitirVenta()"
-      [disabled]="procesando || procesandoAccion || cuotaComprobantesAgotada">
-      <mat-icon>add</mat-icon>
-      {{ 'newSale' | tenantText }}
-    </button>
+    <div class="dialog-toolbar__actions dialog-toolbar__actions--inline">
+      <button
+        mat-icon-button
+        class="report-export"
+        type="button"
+        [attr.aria-label]="'exportExcel' | tenantText"
+        [title]="'exportExcel' | tenantText"
+        (click)="exportarExcel()"
+        [disabled]="procesando || procesandoAccion || !dataSource.filteredData.length">
+        <mat-icon>download</mat-icon>
+      </button>
+      <button
+        *ngIf="ventaDirectaHabilitada"
+        mat-raised-button
+        color="primary"
+        type="button"
+        (click)="OpenDialogEmitirVenta()"
+        [disabled]="procesando || procesandoAccion || cuotaComprobantesAgotada">
+        <mat-icon>add</mat-icon>
+        {{ 'newSale' | tenantText }}
+      </button>
+    </div>
   </div>
 
   <section class="sales-filter-panel" aria-label="Filtros de comprobantes">

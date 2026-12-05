@@ -8,6 +8,7 @@ describe('DialogVentasgeneralesComponent', () => {
   let ventaService: jasmine.SpyObj<any>;
   let spinner: jasmine.SpyObj<any>;
   let reprintFormat: jasmine.SpyObj<any>;
+  let excel: jasmine.SpyObj<any>;
 
   beforeEach(() => {
     ventaService = jasmine.createSpyObj('VentaService', [
@@ -19,6 +20,7 @@ describe('DialogVentasgeneralesComponent', () => {
     ]);
     spinner = jasmine.createSpyObj('NgxSpinnerService', ['show', 'hide']);
     reprintFormat = jasmine.createSpyObj('ReprintFormatService', ['choose']);
+    excel = jasmine.createSpyObj('VentasGeneralesExcelService', ['descargar']);
     component = new DialogVentasgeneralesComponent(
       jasmine.createSpyObj('MatDialogRef', ['close']),
       ventaService,
@@ -33,6 +35,7 @@ describe('DialogVentasgeneralesComponent', () => {
       { snapshot: { PaisISO2: 'PE' } } as any,
       reprintFormat,
       { getCurrentUser: () => ({ IdNivel: 1 }) } as any,
+      excel,
     );
   });
 
@@ -110,6 +113,49 @@ describe('DialogVentasgeneralesComponent', () => {
     expect(component.totalAtencionFiscal).toBe(1);
     component.limpiarBusqueda();
     expect(component.dataSource.filteredData.length).toBe(2);
+  });
+
+  it('exporta todos los resultados filtrados en el orden de la tabla y conserva la consulta aplicada', () => {
+    const registros = Array.from({ length: 16 }, (_, indice) => venta({
+      IdVenta: indice + 1,
+      Cliente: indice === 15 ? 'Otro' : 'Restaurante',
+      Total: indice + 1,
+    }));
+    ventaService.getListadoVentas.and.returnValue(of(registros));
+    component.fechaDesde = '2026-12-01';
+    component.fechaHasta = '2026-12-05';
+    component.incluirVentasExpress = true;
+    component.loadVentas();
+    component.fechaDesde = '2026-12-03'; // Todavía no se ha pulsado Consultar.
+    component.incluirVentasExpress = false;
+    component.textoFiltro = 'restaurante';
+    component.aplicarBusqueda(component.textoFiltro);
+    spyOnProperty(component.dataSource, 'sort', 'get').and.returnValue({
+      active: 'Total', direction: 'desc',
+    } as MatSort);
+
+    component.exportarExcel();
+
+    expect(excel.descargar).toHaveBeenCalled();
+    const [exportadas, filtros] = excel.descargar.calls.mostRecent().args;
+    expect(exportadas.length).toBe(15);
+    expect(exportadas[0].Total).toBe(15);
+    expect(exportadas[14].Total).toBe(1);
+    expect(filtros.fechaDesde).toBe('2026-12-01');
+    expect(filtros.fechaHasta).toBe('2026-12-05');
+    expect(filtros.incluirExpress).toBeTrue();
+    expect(filtros.busqueda).toBe('restaurante');
+  });
+
+  it('no exporta mientras se consulta o no hay resultados visibles', () => {
+    ventaService.getListadoVentas.and.returnValue(of([venta()]));
+    component.loadVentas();
+    component.procesando = true;
+    component.exportarExcel();
+    component.procesando = false;
+    component.aplicarBusqueda('no existe');
+    component.exportarExcel();
+    expect(excel.descargar).not.toHaveBeenCalled();
   });
 
   it('permite buscar por datos visibles, incluido importe y fecha de venta', () => {

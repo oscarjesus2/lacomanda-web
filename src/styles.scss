@@ -23,6 +23,10 @@
   --color-warning-border: rgba(237, 108, 2, 0.35);
   --color-warn-soft:     rgba(198, 40, 40, 0.10);
   --color-warn-border:   rgba(198, 40, 40, 0.28);
+  --color-space-occupied: #a52c50;
+  --color-space-prebill: #557510;
+  --color-space-occupied-surface: color-mix(in srgb, lightpink 76%, #fff);
+  --color-space-prebill-surface: color-mix(in srgb, yellowgreen 68%, #fff);
 
   /* --- Superficies y fondos --- */
   --color-bg:            #FFF8F2;   /* Fondo general — crema cálida */
@@ -63,6 +67,16 @@
   --transition-fast:   all 0.15s ease;
   --transition-normal: all 0.25s ease;
 }
+
+/* Resumen de estados de espacios, con los mismos colores que el tablero. */
+.cash-center { justify-content: safe center; }
+.cash-space-summary { display: grid; gap: 9px; }
+.cash-space-summary__grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.cash-space-summary .cash-center__metric.cash-center__metric--occupied { border-color: var(--color-space-occupied); background: var(--color-space-occupied-surface); }
+.cash-space-summary .cash-center__metric.cash-center__metric--prebill { border-color: var(--color-space-prebill); background: var(--color-space-prebill-surface); }
+.cash-space-summary .cash-center__metric--occupied .cash-center__metric-icon { color: var(--color-space-occupied); background: color-mix(in srgb, var(--color-space-occupied) 13%, #fff); }
+.cash-space-summary .cash-center__metric--prebill .cash-center__metric-icon { color: var(--color-space-prebill); background: color-mix(in srgb, var(--color-space-prebill) 13%, #fff); }
+.cash-center .cash-center__metric-copy span { white-space: normal; overflow-wrap: anywhere; }
 
 /* Información de procedencia compartida por las tarjetas operativas. */
 .ticket-context {
@@ -7357,6 +7371,9 @@ body.teclado-en-pantalla .cdk-global-overlay-wrapper .mant-panel {
 .report-export .material-icons { font-size: 19px; }
 .report-export:hover:not(:disabled) { background: var(--color-surface-warm); }
 .report-export:disabled { opacity: .45; cursor: default; }
+.dialog-toolbar__actions--inline { flex-direction: row; align-items: center; }
+.dialog-toolbar__actions--inline button { width: auto; }
+.dialog-toolbar__actions--inline .report-export { width: 34px; }
 /* Avisos persistentes de sesión */
 .session-warning {
   position: fixed;

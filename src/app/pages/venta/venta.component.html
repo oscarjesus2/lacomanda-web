@@ -250,13 +250,36 @@
           </article>
           <article class="cash-center__metric"
                    [class.cash-center__metric--attention]="cantidadPendientesCobroCanal > 0"
-                   role="listitem">
+                   role="listitem"
+                   [attr.title]="'ordersToCollectAgainHint' | tenantText">
             <span class="cash-center__metric-icon"><mat-icon>pending_actions</mat-icon></span>
             <span class="cash-center__metric-copy">
-              <span>{{ 'pendingPayment' | tenantText }}</span>
+              <span>{{ 'ordersToCollectAgain' | tenantText }}</span>
               <strong>{{ cantidadPendientesCobroCanal }}</strong>
             </span>
           </article>
+        </div>
+
+        <div *ngIf="idCanalVentaSelected === canalVentaEnum.ESPACIO" class="cash-space-summary">
+          <span class="cash-center__section-title">{{ 'spaceStatusAllAreas' | tenantText }}</span>
+          <div class="cash-space-summary__grid" role="list" [attr.aria-label]="'spaceStatusAllAreas' | tenantText">
+            <article class="cash-center__metric cash-center__metric--occupied" role="listitem"
+                     [attr.title]="'occupiedSpacesHint' | tenantText">
+              <span class="cash-center__metric-icon"><mat-icon>table_restaurant</mat-icon></span>
+              <span class="cash-center__metric-copy">
+                <span>{{ 'occupiedSpaces' | tenantText }}</span>
+                <strong>{{ cantidadEspaciosOcupados }}</strong>
+              </span>
+            </article>
+            <article class="cash-center__metric cash-center__metric--prebill" role="listitem"
+                     [attr.title]="'spacesWithPrebillHint' | tenantText">
+              <span class="cash-center__metric-icon"><mat-icon>receipt</mat-icon></span>
+              <span class="cash-center__metric-copy">
+                <span>{{ 'spacesWithPrebill' | tenantText }}</span>
+                <strong>{{ cantidadEspaciosConPrecuenta }}</strong>
+              </span>
+            </article>
+          </div>
         </div>
 
         <div class="cash-center__quick-access">
@@ -314,13 +337,6 @@
                     (click)="openDialogReportes()">
               <fa-icon [icon]="faChartPie"></fa-icon>
               <span>{{ 'expensesReports' | tenantText }}</span>
-            </button>
-            <button *ngIf="!isBloquearDisabled"
-                    type="button"
-                    class="cash-center__action"
-                    (click)="toggleBloquear()">
-              <fa-icon [icon]="faLock"></fa-icon>
-              <span>{{ 'lock' | tenantText }}</span>
             </button>
           </div>
         </div>
