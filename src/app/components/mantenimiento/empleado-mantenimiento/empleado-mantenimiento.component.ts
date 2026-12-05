@@ -23,6 +23,8 @@ export class EmpleadoMantenimientoComponent implements OnInit {
   empleados: Empleado[] = [];
   filteredEmpleados= new MatTableDataSource<Empleado>([]);
   filtroEmpleado: string = '';
+  incluirTaxistas = false;
+  hayTaxistas = false;
   showForm: boolean = false; // Controla la visibilidad del formulario
   displayedColumns: string[] = ['nombre','dni', 'direccion',  'telefono', 'actions'];
   
@@ -47,7 +49,8 @@ export class EmpleadoMantenimientoComponent implements OnInit {
     this.empleadoService.getAllEmpleados().subscribe(response => {
         if (response.Success) {
             this.empleados = response.Data;
-            this.filteredEmpleados.data = response.Data;
+            this.hayTaxistas = this.empleados.some(empleado => this.esTaxista(empleado));
+            this.applyFilter();
         } else {
             Swal.fire('Error', response.Message || 'Error al cargar los empleados', 'error');
         }
@@ -65,12 +68,17 @@ export class EmpleadoMantenimientoComponent implements OnInit {
   }
 
   applyFilter(): void {
-    const filterValue = this.filtroEmpleado.toLowerCase();
-    this.filteredEmpleados.data = this.empleados.filter(empleado =>
-      empleado.Nombre.toLowerCase().includes(filterValue) ||
-      empleado.Direccion.toLowerCase().includes(filterValue) ||
-      empleado.Dni.toLowerCase().includes(filterValue)
-    );
+    const filterValue = this.filtroEmpleado.trim().toLowerCase();
+    this.filteredEmpleados.data = this.empleados.filter(empleado => {
+      const coincideBusqueda = [empleado.Nombre, empleado.Direccion, empleado.Dni]
+        .some(value => String(value ?? '').toLowerCase().includes(filterValue));
+      return (this.incluirTaxistas || !this.esTaxista(empleado)) && coincideBusqueda;
+    });
+    this.filteredEmpleados.paginator?.firstPage();
+  }
+
+  private esTaxista(empleado: Empleado): boolean {
+    return empleado.EsTaxista === true || (empleado.EsTaxista as boolean | number) === 1;
   }
 
   private markFormTouchedAndDirty(form: NgForm): void {

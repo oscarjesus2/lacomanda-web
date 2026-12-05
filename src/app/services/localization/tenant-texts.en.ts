@@ -913,6 +913,7 @@ export const EN_TEXTS = {
   maintenanceEmployees: 'Employee maintenance',
   newEmployee: 'New employee',
   searchEmployee: 'Search by name, identity document, etc.',
+  includeTaxiDrivers: 'Include taxi drivers',
   name: 'Name',
   identityDocument: 'Identity document',
   identityRequired: 'The identity document is required.',

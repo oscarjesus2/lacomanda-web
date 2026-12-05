@@ -917,6 +917,7 @@ export const ES_TEXTS: Record<TenantTextKey, string> = {
   maintenanceEmployees: 'Mantenimiento de empleados',
   newEmployee: 'Nuevo empleado',
   searchEmployee: 'Buscar por nombre, documento de identidad, etc.',
+  includeTaxiDrivers: 'Incluir taxistas',
   name: 'Nombre',
   identityDocument: 'Documento de identidad',
   identityRequired: 'El documento de identidad es requerido.',

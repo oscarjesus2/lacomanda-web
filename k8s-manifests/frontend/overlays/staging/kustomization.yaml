@@ -10,4 +10,4 @@ resources:
 images:
 - name: oscar020/frontend
   newName: oscar020/frontend
-  newTag: 202612042344-06c22a3-staging
+  newTag: 202612050027-257a3ef-staging
