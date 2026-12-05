@@ -2819,6 +2819,26 @@ body {
   box-shadow: none;
 }
 
+.dialog-table-filter {
+  width: 100%;
+  flex: 0 0 auto;
+}
+
+.dialog-table--wrap-headers th.mat-mdc-header-cell {
+  padding: 8px 10px;
+  white-space: normal;
+  overflow-wrap: normal;
+  line-height: 1.25;
+}
+
+.dialog-table--wrap-headers .mat-sort-header-content {
+  text-align: start;
+}
+
+.dialog-table--wrap-headers .dialog-table-date-time {
+  width: 160px;
+}
+
 .dialog-table-wrapper--fill {
   flex: 1 1 auto;
   min-width: 0;

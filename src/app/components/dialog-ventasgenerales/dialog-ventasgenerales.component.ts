@@ -1,6 +1,8 @@
 import { Component, OnInit, ViewChild } from '@angular/core';
+import { formatDate } from '@angular/common';
 import { MatDialog, MatDialogRef } from '@angular/material/dialog';
 import { MatPaginator } from '@angular/material/paginator';
+import { MatSort } from '@angular/material/sort';
 import { MatTableDataSource } from '@angular/material/table';
 import { NgxSpinnerService } from 'ngx-spinner';
 import { firstValueFrom } from 'rxjs';
@@ -35,6 +37,11 @@ export class DialogVentasgeneralesComponent implements OnInit {
     this.dataSource.paginator = paginator ?? null;
   }
 
+  @ViewChild(MatSort)
+  set matSort(sort: MatSort | undefined) {
+    this.dataSource.sort = sort ?? null;
+  }
+
   private paginator?: MatPaginator;
   ventas: VentasInterface[] = [];
   dataSource = new MatTableDataSource<VentasInterface>([]);
@@ -45,6 +52,7 @@ export class DialogVentasgeneralesComponent implements OnInit {
     'Cliente',
     'TipoDocumento',
     'Total',
+    'FechaRegistroUtc',
     'EstadoPago',
     'EstadoDescripcion',
     'EstadoFiscalDescripcion',
@@ -77,7 +85,22 @@ export class DialogVentasgeneralesComponent implements OnInit {
     private readonly configuracionService: ConfiguracionService,
     private readonly reprintFormat: ReprintFormatService,
     private readonly storageService: StorageService,
-  ) {}
+  ) {
+    this.dataSource.filterPredicate = (venta, filtro) => [
+      venta.Documento, venta.Cliente, venta.NumeroIdentificacion, venta.Caja,
+      venta.TipoDocumento, venta.EstadoDescripcion, venta.EstadoPago,
+      venta.EstadoFiscalDescripcion, venta.Moneda, venta.Total,
+      venta.FechaVenta, this.formatearFechaFiltro(venta.FechaVenta, 'dd/MM/yyyy'),
+      venta.FechaRegistroUtc, this.formatearFechaFiltro(venta.FechaRegistroUtc, 'dd/MM/yyyy HH:mm'),
+    ].some(valor => this.normalizar(valor).includes(filtro));
+    this.dataSource.sortingDataAccessor = (venta, columna) => {
+      if (columna === 'FechaRegistroUtc') {
+        return venta.FechaRegistroUtc ? Date.parse(venta.FechaRegistroUtc) || 0 : 0;
+      }
+      const valor = (venta as unknown as Record<string, unknown>)[columna];
+      return typeof valor === 'number' ? valor : this.normalizar(valor);
+    };
+  }
 
   ngOnInit(): void {
     this.licenciaTenantService.obtenerEstado().subscribe(estado => {
@@ -112,15 +135,15 @@ export class DialogVentasgeneralesComponent implements OnInit {
   }
 
   get totalGenerados(): number {
-    return this.dataSource.data.filter(venta => venta.Estado === 1).length;
+    return this.dataSource.filteredData.filter(venta => venta.Estado === 1).length;
   }
 
   get totalNoVigentes(): number {
-    return this.dataSource.data.filter(venta => venta.Estado !== 1).length;
+    return this.dataSource.filteredData.filter(venta => venta.Estado !== 1).length;
   }
 
   get totalAtencionFiscal(): number {
-    return this.dataSource.data.filter(venta =>
+    return this.dataSource.filteredData.filter(venta =>
       venta.EstadoFiscal === 2 || venta.EstadoFiscal === 7).length;
   }
 
@@ -157,34 +180,26 @@ export class DialogVentasgeneralesComponent implements OnInit {
   }
 
   aplicarFiltro(): void {
-    const texto = this.normalizar(this.textoFiltro);
     this.dataSource.data = this.ventas.filter(venta => {
-      const coincideTexto = !texto || [
-        venta.Documento,
-        venta.Cliente,
-        venta.NumeroIdentificacion,
-        venta.Caja,
-        venta.TipoDocumento,
-        venta.EstadoDescripcion,
-        venta.EstadoPago,
-        venta.EstadoFiscalDescripcion,
-      ].some(valor => this.normalizar(valor).includes(texto));
       const coincideTipo = !this.tipoDocumentoSeleccionado
         || venta.TipoDocumento === this.tipoDocumentoSeleccionado;
       const coincideCaja = !this.cajaSeleccionada
         || venta.Caja === this.cajaSeleccionada;
       const coincideEstadoPago = !this.estadoPagoSeleccionado
         || venta.IdEstadoPago === this.estadoPagoSeleccionado;
-      return coincideTexto && coincideTipo && coincideCaja && coincideEstadoPago;
+      return coincideTipo && coincideCaja && coincideEstadoPago;
     });
+    this.aplicarBusqueda(this.textoFiltro);
+  }
 
-    this.dataSource.paginator = this.paginator ?? null;
+  aplicarBusqueda(valor: string): void {
+    this.dataSource.filter = this.normalizar(valor);
     this.paginator?.firstPage();
   }
 
   limpiarBusqueda(): void {
     this.textoFiltro = '';
-    this.aplicarFiltro();
+    this.aplicarBusqueda('');
   }
 
   limpiarFiltros(): void {
@@ -196,7 +211,6 @@ export class DialogVentasgeneralesComponent implements OnInit {
     this.tipoDocumentoSeleccionado = '';
     this.cajaSeleccionada = '';
     this.incluirVentasExpress = false;
-    this.textoFiltro = '';
     this.loadVentas();
   }
 
@@ -551,6 +565,11 @@ export class DialogVentasgeneralesComponent implements OnInit {
     const nivel = this.storageService.getCurrentUser().IdNivel;
     return nivel === NivelUsuarioEnum.Administrador
       || nivel === NivelUsuarioEnum.Gerente;
+  }
+
+  private formatearFechaFiltro(value: string | null | undefined, formato: string): string {
+    if (!value || Number.isNaN(Date.parse(value))) return '';
+    return formatDate(value, formato, 'en-US');
   }
 
   private normalizar(value: unknown): string {

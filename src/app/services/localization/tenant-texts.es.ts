@@ -657,6 +657,7 @@ export const ES_TEXTS: Record<TenantTextKey, string> = {
   continueToOrder: 'Continuar al pedido',
   continue: 'Continuar',
   checkingPrices: 'Consultando precios…',
+  salesRegistrationDate: 'Fecha de registro',
   generalSales: 'Listado de ventas generales',
   salesHubSubtitle: 'Consulta, descarga, reenvía y administra los comprobantes emitidos.',
   dateFrom: 'Desde',
@@ -695,6 +696,7 @@ export const ES_TEXTS: Record<TenantTextKey, string> = {
   saleActions: 'Acciones de la venta',
   noSalesFound:
     'No se encontraron ventas con los criterios seleccionados.',
+  noSalesMatchingFilter: 'No hay resultados que coincidan con el filtro "{{value}}".',
   noSalesFoundHint: 'Prueba con otra fecha o limpia los filtros aplicados.',
   modifyDocument: 'Modificar documento',
   modifyPayments: 'Modificación de pagos',

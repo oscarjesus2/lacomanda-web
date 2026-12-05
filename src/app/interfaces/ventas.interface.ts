@@ -10,6 +10,7 @@ export interface VentasInterface {
     NumeroIdentificacion: string;
     ClienteCorreo?: string | null;
     FechaVenta: string;
+    FechaRegistroUtc?: string | null;
     Moneda: string;
     Dscto: number;
     Total: number;
