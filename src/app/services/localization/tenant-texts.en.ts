@@ -653,6 +653,7 @@ export const EN_TEXTS = {
   continue: 'Continue',
   checkingPrices: 'Checking prices…',
   // General sales tray
+  salesRegistrationDate: 'Registration date',
   generalSales: 'General sales list',
   salesHubSubtitle: 'Find, download, resend and manage issued sales documents.',
   dateFrom: 'From',
@@ -691,6 +692,7 @@ export const EN_TEXTS = {
   saleActions: 'Sale actions',
   noSalesFound:
     'No sales were found for the selected criteria.',
+  noSalesMatchingFilter: 'No data matching the filter "{{value}}".',
   noSalesFoundHint: 'Try a different date or clear the applied filters.',
   modifyDocument: 'Modify document',
   modifyPayments: 'Modify payments',

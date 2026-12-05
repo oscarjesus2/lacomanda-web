@@ -1,5 +1,6 @@
 import { DialogVentasgeneralesComponent } from './dialog-ventasgenerales.component';
 import { VentasInterface } from 'src/app/interfaces/ventas.interface';
+import { MatSort } from '@angular/material/sort';
 import { of } from 'rxjs';
 
 describe('DialogVentasgeneralesComponent', () => {
@@ -92,7 +93,45 @@ describe('DialogVentasgeneralesComponent', () => {
 
     component.aplicarFiltro();
 
-    expect(component.dataSource.data.map(item => item.IdVenta)).toEqual([1]);
+    expect(component.dataSource.filteredData.map(item => item.IdVenta)).toEqual([1]);
+  });
+
+  it('filtra todas las ventas con Material y actualiza los contadores', () => {
+    component.ventas = [
+      venta({ IdVenta: 1, Cliente: 'José', Estado: 1, EstadoFiscal: 2 }),
+      venta({ IdVenta: 2, Cliente: 'Ana', Estado: 2, EstadoFiscal: 3 }),
+    ];
+    component.aplicarFiltro();
+    component.aplicarBusqueda('  jose  ');
+
+    expect(component.dataSource.filteredData.map(item => item.IdVenta)).toEqual([1]);
+    expect(component.totalGenerados).toBe(1);
+    expect(component.totalNoVigentes).toBe(0);
+    expect(component.totalAtencionFiscal).toBe(1);
+    component.limpiarBusqueda();
+    expect(component.dataSource.filteredData.length).toBe(2);
+  });
+
+  it('permite buscar por datos visibles, incluido importe y fecha de venta', () => {
+    component.ventas = [venta({ IdVenta: 1, FechaVenta: '2026-12-05', Total: 900 })];
+    component.aplicarFiltro();
+    component.aplicarBusqueda('05/12/2026');
+    expect(component.dataSource.filteredData.length).toBe(1);
+    component.aplicarBusqueda('900');
+    expect(component.dataSource.filteredData.length).toBe(1);
+  });
+
+  it('ordena importes como numeros y la fecha de registro cronologicamente', () => {
+    const ventas = [
+      venta({ IdVenta: 1, Total: 100, FechaRegistroUtc: '2026-12-05T13:00:00Z' }),
+      venta({ IdVenta: 2, Total: 20, FechaRegistroUtc: '2026-12-05T12:00:00Z' }),
+    ];
+    const ordenar = (columna: string) => component.dataSource.sortData(
+      [...ventas], { active: columna, direction: 'asc' } as MatSort,
+    ).map(item => item.IdVenta);
+
+    expect(ordenar('Total')).toEqual([2, 1]);
+    expect(ordenar('FechaRegistroUtc')).toEqual([2, 1]);
   });
 
   it('reconoce estados fiscales que requieren atención', () => {
