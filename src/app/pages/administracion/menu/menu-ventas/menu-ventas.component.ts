@@ -599,8 +599,8 @@ export class MenuVentasComponent implements OnInit {
     const dialog = this.dialog.open(EmpleadoMantenimientoComponent, {
       disableClose: true,
       hasBackdrop: true,
-      width: '900px', 
-      // height: '700px', 
+      width: '900px',
+      maxWidth: 'calc(100vw - 32px)',
     });
   }
 
