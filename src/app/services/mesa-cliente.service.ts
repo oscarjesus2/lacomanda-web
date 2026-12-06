@@ -6,10 +6,12 @@ import { ApiResponse } from '../interfaces/apirResponse.interface';
 import {
   CartaPublicaMesaCliente,
   CartaMesaCliente,
+  CuentaMesaCliente,
   CheckoutCuentaMesa,
   CrearCheckoutPedidoMesaCliente,
   ConsultarAsistenteCartaMesaCliente,
   ConfirmarSolicitudMesa,
+  ContextoConfirmacionMesa,
   EstadoAccesoMesa,
   EstadoPagoCuentaMesa,
   PedidoMesaClienteResultado,
@@ -70,6 +72,13 @@ export class MesaClienteService {
   consultarCarta(token: string): Observable<ApiResponse<CartaMesaCliente>> {
     return this.http.get<ApiResponse<CartaMesaCliente>>(
       `${this.basePath}/carta`,
+      { headers: this.tenantHeaders().set('X-Mesa-Token', token) }
+    );
+  }
+
+  consultarCuenta(token: string): Observable<ApiResponse<CuentaMesaCliente>> {
+    return this.http.get<ApiResponse<CuentaMesaCliente>>(
+      `${this.basePath}/cuenta`,
       { headers: this.tenantHeaders().set('X-Mesa-Token', token) }
     );
   }
@@ -168,6 +177,12 @@ export class MesaClienteService {
   listarPendientes(): Observable<ApiResponse<SolicitudMesaPendiente[]>> {
     return this.http.get<ApiResponse<SolicitudMesaPendiente[]>>(
       `${this.basePath}/solicitudes-pendientes`
+    );
+  }
+
+  consultarContextoConfirmacion(idSesion: number): Observable<ApiResponse<ContextoConfirmacionMesa>> {
+    return this.http.get<ApiResponse<ContextoConfirmacionMesa>>(
+      `${this.basePath}/solicitudes/${idSesion}/contexto`
     );
   }
 

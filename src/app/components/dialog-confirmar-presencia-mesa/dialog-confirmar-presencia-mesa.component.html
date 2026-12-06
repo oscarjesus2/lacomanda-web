@@ -14,11 +14,18 @@
       <strong class="dialog-verification-code">{{ data.codigoVisual }}</strong>.
     </p>
 
-    <mat-form-field appearance="fill" class="full-width" subscriptSizing="dynamic">
+    <p *ngIf="data.tienePedidoAbierto && !data.requiereNumeroPersonas" class="dialog-form-section__hint">
+      Esta mesa ya tiene un pedido abierto. Se conservará el número de personas registrado.
+    </p>
+    <p *ngIf="data.tienePedidoAbierto && data.requiereNumeroPersonas" class="dialog-form-section__hint">
+      El pedido no tiene un número de personas válido. Indícalo para habilitar esta sesión.
+    </p>
+
+    <mat-form-field *ngIf="data.requiereNumeroPersonas" appearance="fill" class="full-width" subscriptSizing="dynamic">
       <mat-label>Número de personas</mat-label>
       <input matInput type="number" name="nroPax" min="1" step="1" inputmode="numeric"
-             [(ngModel)]="nroPax" required autofocus>
-      <mat-error *ngIf="intentoConfirmar && (!nroPax || nroPax < 1 || nroPax % 1 !== 0)">
+             [max]="data.maxNumeroPersonas ?? null" [(ngModel)]="nroPax" required autofocus>
+      <mat-error *ngIf="intentoConfirmar && (!nroPax || nroPax < 1 || nroPax % 1 !== 0 || (data.maxNumeroPersonas !== undefined && nroPax > data.maxNumeroPersonas))">
         Ingresa un número entero de personas válido.
       </mat-error>
     </mat-form-field>

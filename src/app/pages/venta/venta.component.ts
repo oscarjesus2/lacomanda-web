@@ -86,6 +86,7 @@ import { MesaClienteService } from 'src/app/services/mesa-cliente.service';
 import { SolicitudesMesaRealtimeService } from 'src/app/services/solicitudes-mesa-realtime.service';
 import { SolicitudMesaPendiente } from 'src/app/models/mesa-cliente.models';
 import { DialogSolicitudesMesaComponent } from 'src/app/components/dialog-solicitudes-mesa/dialog-solicitudes-mesa.component';
+import { DialogConfirmarPresenciaMesaComponent } from 'src/app/components/dialog-confirmar-presencia-mesa/dialog-confirmar-presencia-mesa.component';
 import { DeviceCapabilitiesService } from 'src/app/services/device-capabilities.service';
 import { AgenteImpresionPedidosService } from 'src/app/services/agente-impresion-pedidos.service';
 import { AgenteImpresionLocalService } from 'src/app/services/agente-impresion-local.service';
@@ -142,6 +143,7 @@ export class VentaComponent implements OnInit, AfterViewInit, OnDestroy {
   public user: Usuario;
   public config: Configuracion | null = null;
   public pagosOnlineHabilitados = false;
+  public actualizandoVista = false;
   public cobroMovilActivo = false;
 
   /** Interruptor maestro: la cortesía solo aplica si está habilitada en la config global,
@@ -227,6 +229,7 @@ export class VentaComponent implements OnInit, AfterViewInit, OnDestroy {
 
   private solicitudesMesaSubscription?: Subscription;
   private solicitudesQrPorEspacio = new Map<number, SolicitudMesaPendiente>();
+  private readonly confirmacionesQrEnCurso = new Set<number>();
   private solicitudesQrConocidas = new Set<number>();
   private solicitudesMesaDialogRef?: MatDialogRef<DialogSolicitudesMesaComponent>;
   public solicitudesQrPendientes: SolicitudMesaPendiente[] = [];
@@ -1304,36 +1307,33 @@ export class VentaComponent implements OnInit, AfterViewInit, OnDestroy {
     espacio: Espacios,
     solicitud: SolicitudMesaPendiente
   ): Promise<void> {
-    const confirmacion = await Swal.fire({
-      title: `Confirmar ${espacio.Descripcion} ${espacio.Numero}`,
-      html: `
-        <p>Comprueba que el cliente muestra este mismo código:</p>
-        <div class="swal-qr-code">${solicitud.CodigoVisual}</div>
-        <p>Indica cuántas personas ocuparán el espacio.</p>`,
-      input: 'number',
-      inputValue: 1,
-      inputAttributes: { min: '1', max: '99', step: '1' },
-      icon: 'question',
-      showCancelButton: true,
-      confirmButtonText: 'Confirmar acceso',
-      cancelButtonText: 'Cancelar',
-      preConfirm: value => {
-        const pax = Number(value);
-        if (!Number.isInteger(pax) || pax < 1 || pax > 99) {
-          Swal.showValidationMessage('Ingresa una cantidad válida de personas.');
-          return false;
-        }
-        return pax;
-      }
-    });
-
-    if (!confirmacion.isConfirmed) return;
-
+    if (this.confirmacionesQrEnCurso.has(solicitud.IdSesion)) return;
+    this.confirmacionesQrEnCurso.add(solicitud.IdSesion);
     try {
+      const contexto = (await firstValueFrom(
+        this.mesaClienteService.consultarContextoConfirmacion(solicitud.IdSesion)
+      )).Data;
+      const dialogo = this.dialog.open(DialogConfirmarPresenciaMesaComponent, {
+        autoFocus: true,
+        width: 'min(480px, 92vw)',
+        maxWidth: '92vw',
+        panelClass: 'dialog-window--compact',
+        data: {
+          espacio: solicitud.Espacio,
+          numero: solicitud.Numero,
+          codigoVisual: solicitud.CodigoVisual,
+          tienePedidoAbierto: contexto.TienePedidoAbierto,
+          requiereNumeroPersonas: contexto.RequiereNumeroPersonas,
+          maxNumeroPersonas: 99
+        }
+      });
+      const nroPax = await firstValueFrom(dialogo.afterClosed());
+      if (nroPax === undefined || nroPax === null) return;
+
       await lastValueFrom(this.mesaClienteService.confirmar(solicitud.IdSesion, {
         IdCaja: this.turnoAbierto.IdCaja,
         IdTurno: this.turnoAbierto.IdTurno,
-        NroPax: Number(confirmacion.value),
+        NroPax: nroPax,
         IdentificadorEstacion: this.storageService.getCurrentIP() || ''
       }));
       this.solicitudesQrPorEspacio.delete(espacio.IdEspacio);
@@ -1346,6 +1346,8 @@ export class VentaComponent implements OnInit, AfterViewInit, OnDestroy {
         error?.error?.Message || 'Actualiza la pantalla e inténtalo nuevamente.',
         'error'
       );
+    } finally {
+      this.confirmacionesQrEnCurso.delete(solicitud.IdSesion);
     }
   }
 
@@ -3497,33 +3499,46 @@ export class VentaComponent implements OnInit, AfterViewInit, OnDestroy {
   }
 
   async Refresh(): Promise<void> {
+    if (this.actualizandoVista || !this.turnoAbierto?.IdTurno) return;
+    this.actualizandoVista = true;
     try {
       this.spinnerService.show();
-
-      // Ejecutar las solicitudes en paralelo
-      const [productsData, espaciosData, pedidoResponse] = await Promise.all([
-        lastValueFrom(this.productService.getAllProductosTablero()),
-        lastValueFrom(this.espaciosService.GetAllEspaciosConPedidos()),
-        lastValueFrom(this.pedidoService.ObtenerPedidosByIdTurno(this.turnoAbierto.IdTurno))
+      const resultados = await Promise.allSettled([
+        (async () => {
+          const response = await lastValueFrom(this.espaciosService.GetAllEspaciosConPedidos());
+          if (!response?.Success || !Array.isArray(response.Data)) throw new Error('espacios');
+          this.listaEspaciosTotal = response.Data;
+          const ambiente = this.ambienteActual ?? this.listAmbiente?.find(item => item.Estado === 1);
+          if (ambiente) await this.MostrarEspacios_x_Ambiente(ambiente);
+        })(),
+        (async () => {
+          const response = await lastValueFrom(this.productService.getAllProductosTablero());
+          if (!response?.Success || !Array.isArray(response.Data)) throw new Error('productos');
+          this.listProducts = response.Data;
+        })(),
+        (async () => {
+          const response = await lastValueFrom(this.pedidoService.ObtenerPedidosByIdTurno(this.turnoAbierto.IdTurno));
+          if (!response?.Success || !Array.isArray(response.Data)) throw new Error('pedidos');
+          this.listaPedidosPendientes = response.Data;
+          this.listaPedido_x_Canal = this.mostrandoPendientesCobro
+            ? this.pedidosPendientesCobro
+            : this.listaPedidosPendientes.filter(pedido =>
+              pedido.Estado === PedidoEstadoEnum.Activo && pedido.IdCanalVenta === this.idCanalVentaSelected);
+        })(),
       ]);
-
-      // Actualizar los datos con los resultados obtenidos
-      this.listProducts = productsData.Data;
-      this.listaEspaciosTotal = espaciosData.Data;
-
-      if (pedidoResponse.Success) {
-        this.listaPedidosPendientes = pedidoResponse.Data;
+      const secciones: TenantTextKey[] = ['refreshSpaces', 'refreshProducts', 'refreshOrders'];
+      const fallidas = resultados
+        .map((resultado, indice) => resultado.status === 'rejected' ? this.textCatalog.get(secciones[indice]) : null)
+        .filter((seccion): seccion is string => seccion !== null);
+      if (fallidas.length > 0) {
+        void Notificar.error(
+          this.textCatalog.get('refreshPartialErrorTitle'),
+          this.textCatalog.get('refreshPartialErrorDetail', { sections: fallidas.join(', ') }),
+        );
       }
-
-      // Mostrar las espacios en el ambiente correspondiente
-      const result = this.listAmbiente.find(item => item.Estado == 1);
-      if (result) this.MostrarEspacios_x_Ambiente(result);
-
-    } catch (error) {
-      console.error('Error al refrescar los datos', error);
-      // Aquí podrías manejar el error y mostrar un mensaje al usuario si es necesario
     } finally {
-      this.spinnerService.hide();  // Ocultar el spinner al finalizar
+      this.actualizandoVista = false;
+      this.spinnerService.hide();
     }
   }
 

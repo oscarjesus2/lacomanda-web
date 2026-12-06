@@ -6,6 +6,92 @@ import { Notificar } from 'src/app/shared/notificaciones';
 import { VentaComponent } from './venta.component';
 import { DialogEmitirVentaComponent } from 'src/app/components/dialog-emitir-venta/dialog-emitir-venta.component';
 
+describe('VentaComponent - actualizar tablero', () => {
+  let component: VentaComponent;
+  let espacios: jasmine.Spy;
+  let productos: jasmine.Spy;
+  let pedidos: jasmine.Spy;
+  let mostrarAmbiente: jasmine.Spy;
+
+  beforeEach(() => {
+    component = Object.create(VentaComponent.prototype) as VentaComponent;
+    component.turnoAbierto = { IdTurno: 5 } as any;
+    component.ambienteActual = { IdAmbiente: 2, Estado: 1 } as any;
+    component.listAmbiente = [{ IdAmbiente: 1, Estado: 1 }, component.ambienteActual] as any;
+    component.idCanalVentaSelected = CanalVentaEnum.ESPACIO;
+    component.mostrandoPendientesCobro = false;
+    component.listaPedidosPendientes = [];
+    component.actualizandoVista = false;
+    espacios = jasmine.createSpy('espacios').and.returnValue(of({ Success: true, Data: [
+      { IdEspacio: 1, IdAmbiente: 2, Numero: 1, Total: 84, Visible: true },
+    ] }));
+    productos = jasmine.createSpy('productos').and.returnValue(of({ Success: true, Data: [] }));
+    pedidos = jasmine.createSpy('pedidos').and.returnValue(of({ Success: true, Data: [
+      { IdCanalVenta: CanalVentaEnum.ESPACIO, Estado: PedidoEstadoEnum.Activo, Total: 84 },
+    ] }));
+    (component as any).espaciosService = { GetAllEspaciosConPedidos: espacios };
+    (component as any).productService = { getAllProductosTablero: productos };
+    (component as any).pedidoService = { ObtenerPedidosByIdTurno: pedidos };
+    (component as any).spinnerService = { show: jasmine.createSpy('show'), hide: jasmine.createSpy('hide') };
+    (component as any).textCatalog = { get: (key: string, params?: any) => params?.sections ?? key };
+    mostrarAmbiente = spyOn(component, 'MostrarEspacios_x_Ambiente').and.returnValue(Promise.resolve());
+    spyOn(Notificar, 'exito');
+    spyOn(Notificar, 'error').and.returnValue(Promise.resolve({} as any));
+  });
+
+  it('actualiza el tablero y los pedidos conservando el ambiente y la cuenta seleccionados', async () => {
+    component.idPedidoCobrar = 13;
+    component.nroCuentaCobrar = 1;
+
+    await component.Refresh();
+
+    expect(component.listaEspaciosTotal[0].Total).toBe(84);
+    expect(mostrarAmbiente).toHaveBeenCalledWith(component.ambienteActual);
+    expect(component.listaPedido_x_Canal.length).toBe(1);
+    expect(component.idPedidoCobrar).toBe(13);
+    expect(component.nroCuentaCobrar).toBe(1);
+    expect(Notificar.exito).not.toHaveBeenCalled();
+  });
+
+  it('actualiza los espacios y avisa cuando falla otra consulta', async () => {
+    productos.and.returnValue(throwError(() => new Error('Sin conexión')));
+
+    await component.Refresh();
+
+    expect(component.listaEspaciosTotal[0].Total).toBe(84);
+    expect(mostrarAmbiente).toHaveBeenCalled();
+    expect(Notificar.error).toHaveBeenCalledWith('refreshPartialErrorTitle', 'refreshProducts');
+    expect(Notificar.exito).not.toHaveBeenCalled();
+    expect(component.actualizandoVista).toBeFalse();
+  });
+
+  it('avisa cuando no se pueden actualizar los espacios y conserva los datos anteriores', async () => {
+    component.listaEspaciosTotal = [{ IdEspacio: 1, Total: 48 }] as any;
+    espacios.and.returnValue(throwError(() => new Error('Sin conexión')));
+
+    await component.Refresh();
+
+    expect(component.listaEspaciosTotal[0].Total).toBe(48);
+    expect(mostrarAmbiente).not.toHaveBeenCalled();
+    expect(Notificar.error).toHaveBeenCalledWith('refreshPartialErrorTitle', 'refreshSpaces');
+    expect(component.listaPedido_x_Canal.length).toBe(1);
+  });
+
+  it('ignora pulsaciones repetidas mientras se está actualizando', async () => {
+    const respuesta = new Subject<any>();
+    espacios.and.returnValue(respuesta);
+
+    const actualizacion = component.Refresh();
+    await component.Refresh();
+    expect(espacios).toHaveBeenCalledTimes(1);
+
+    respuesta.next({ Success: true, Data: [] });
+    respuesta.complete();
+    await actualizacion;
+    expect(component.actualizandoVista).toBeFalse();
+  });
+});
+
 describe('VentaComponent - conciliación de cobros online', () => {
   let component: VentaComponent;
   let obtenerEstado: jasmine.Spy;

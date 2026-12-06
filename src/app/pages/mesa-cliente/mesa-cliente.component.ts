@@ -3,6 +3,7 @@ import { ActivatedRoute } from '@angular/router';
 import {
   CartaPublicaMesaCliente,
   CartaMesaCliente,
+  CuentaMesaCliente,
   ComplementoCartaMesaCliente,
   EstadoPagoCuentaMesa,
   EstadoAccesoMesa,
@@ -60,6 +61,10 @@ export class MesaClienteComponent implements OnInit, OnDestroy {
   montoPago?: number;
   estadoPagoTexto = '';
   mostrarCarrito = false;
+  mostrarCuenta = false;
+  cargandoCuenta = false;
+  errorCuenta = '';
+  cuenta?: CuentaMesaCliente;
   mostrarAcceso = false;
   mostrarAsistente = false;
   productoAsistente?: ProductoCartaMesaCliente;
@@ -82,6 +87,8 @@ export class MesaClienteComponent implements OnInit, OnDestroy {
   aviso = '';
   private readonly imagenesProducto = new Map<number, string>();
   private expiracionTimer?: ReturnType<typeof setTimeout>;
+  private cuentaTimer?: ReturnType<typeof setTimeout>;
+  private versionCuenta = 0;
   private pagoTimer?: ReturnType<typeof setTimeout>;
   private cierreVentanaPagoTimer?: ReturnType<typeof setInterval>;
   private pagoConsultas = 0;
@@ -117,6 +124,7 @@ export class MesaClienteComponent implements OnInit, OnDestroy {
   }
 
   ngOnDestroy(): void {
+    this.cerrarCuenta();
     window.removeEventListener('pagehide', this.alCerrarPagina);
     this.cancelarPagoAlCerrarNavegador();
     this.limpiarExpiracion();
@@ -315,6 +323,54 @@ export class MesaClienteComponent implements OnInit, OnDestroy {
   quitarLinea(indice: number): void {
     this.carrito.splice(indice, 1);
     if (this.carrito.length === 0) this.mostrarCarrito = false;
+  }
+
+  abrirCuenta(): void {
+    this.mostrarCuenta = true;
+    this.cuenta = undefined;
+    this.errorCuenta = '';
+    this.actualizarCuenta();
+  }
+
+  cerrarCuenta(): void {
+    this.mostrarCuenta = false;
+    this.versionCuenta++;
+    if (this.cuentaTimer) clearTimeout(this.cuentaTimer);
+    this.cuentaTimer = undefined;
+    this.cuenta = undefined;
+  }
+
+  actualizarCuenta(): void {
+    if (this.cuentaTimer) clearTimeout(this.cuentaTimer);
+    const token = sessionStorage.getItem(this.storageKey);
+    if (!token || !this.mostrarCuenta) return;
+    const version = ++this.versionCuenta;
+    this.cargandoCuenta = !this.cuenta;
+    this.mesaClienteService.consultarCuenta(token).subscribe({
+      next: response => {
+        if (!this.mostrarCuenta || version !== this.versionCuenta) return;
+        this.cuenta = response.Data;
+        this.cargandoCuenta = false;
+        this.errorCuenta = '';
+        this.cuentaTimer = setTimeout(() => this.actualizarCuenta(), 10000);
+      },
+      error: error => {
+        if (!this.mostrarCuenta || version !== this.versionCuenta) return;
+        this.cuenta = undefined;
+        this.cargandoCuenta = false;
+        this.errorCuenta = error?.error?.Message || 'No pudimos consultar tu cuenta. Inténtalo nuevamente.';
+      }
+    });
+  }
+
+  textoEstadoPreparacion(estado?: string | null): string {
+    const estados: Record<string, string> = {
+      Enviado: 'Enviado',
+      EnPreparacion: 'En preparación',
+      Preparado: 'Preparado',
+      Entregado: 'Entregado'
+    };
+    return estado ? estados[estado] || 'Sin seguimiento' : 'Sin seguimiento';
   }
 
   enviarPedido(): void {
@@ -652,6 +708,10 @@ export class MesaClienteComponent implements OnInit, OnDestroy {
       sessionStorage.removeItem(this.storageKey);
       this.carrito = [];
       this.mostrarCarrito = false;
+      this.versionCuenta++;
+      if (this.cuentaTimer) clearTimeout(this.cuentaTimer);
+      this.cuentaTimer = undefined;
+      this.cuenta = undefined;
       this.limpiarContextoAsistente();
       return;
     }
@@ -679,6 +739,7 @@ export class MesaClienteComponent implements OnInit, OnDestroy {
       sessionStorage.removeItem(this.paymentStorageKey);
       sessionStorage.removeItem(this.paymentProviderStorageKey);
       this.montoPago = undefined;
+      if (this.mostrarCuenta) this.actualizarCuenta();
       return;
     }
 
