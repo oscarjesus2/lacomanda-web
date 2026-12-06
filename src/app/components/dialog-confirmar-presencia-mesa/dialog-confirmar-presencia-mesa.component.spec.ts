@@ -33,4 +33,15 @@ describe('Confirmación de presencia en mesa', () => {
     component.confirmar();
     expect(ref.close).toHaveBeenCalledOnceWith(4);
   });
+
+  it('respeta el máximo configurado por el acceso directo', () => {
+    const { component, ref } = crear(true);
+    component.data.maxNumeroPersonas = 99;
+    component.nroPax = 100;
+    component.confirmar();
+    expect(ref.close).not.toHaveBeenCalled();
+    component.nroPax = 99;
+    component.confirmar();
+    expect(ref.close).toHaveBeenCalledOnceWith(99);
+  });
 });

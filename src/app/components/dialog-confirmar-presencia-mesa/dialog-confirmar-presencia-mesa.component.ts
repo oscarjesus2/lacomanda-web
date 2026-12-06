@@ -7,6 +7,7 @@ export interface DialogConfirmarPresenciaMesaData {
   codigoVisual: string;
   tienePedidoAbierto: boolean;
   requiereNumeroPersonas: boolean;
+  maxNumeroPersonas?: number;
 }
 
 @Component({
@@ -30,7 +31,8 @@ export class DialogConfirmarPresenciaMesaComponent {
     }
     const nroPax = Number(this.nroPax);
 
-    if (!Number.isInteger(nroPax) || nroPax < 1) return;
+    if (!Number.isInteger(nroPax) || nroPax < 1
+      || (this.data.maxNumeroPersonas !== undefined && nroPax > this.data.maxNumeroPersonas)) return;
 
     this.dialogRef.close(nroPax);
   }
