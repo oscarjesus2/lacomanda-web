@@ -24,6 +24,30 @@ export interface EstadoAccesoMesa {
   RequierePagoOnlineAntesDeEnviarPedido: boolean;
 }
 
+export interface CuentaMesaCliente {
+  Productos: LineaCuentaMesaCliente[];
+  Total: number;
+  AnticiposOnline: number;
+  SaldoPendiente: number;
+}
+
+export interface LineaCuentaMesaCliente {
+  Item: number;
+  Producto: string;
+  Cantidad: number;
+  Precio: number;
+  Descuento: number;
+  Importe: number;
+  EstadoPreparacion?: string | null;
+  Componentes: ComponenteCuentaMesaCliente[];
+}
+
+export interface ComponenteCuentaMesaCliente {
+  Producto: string;
+  Cantidad: number;
+  EstadoPreparacion?: string | null;
+}
+
 export interface SolicitudMesaPendiente {
   IdSesion: number;
   IdEspacio: number;

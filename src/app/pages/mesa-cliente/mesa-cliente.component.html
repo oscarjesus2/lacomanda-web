@@ -4,7 +4,10 @@
       <span class="eyebrow">{{ cartaPublica?.Restaurante || 'LA COMANDA' }}</span>
       <strong>{{ cartaPublica?.Ambiente }} · {{ nombreEspacio }}</strong>
     </div>
-    <button *ngIf="activa" class="cart-button" type="button" (click)="mostrarCarrito = !mostrarCarrito">
+    <button *ngIf="activa" class="account-button" type="button" (click)="abrirCuenta()">
+      <mat-icon>receipt_long</mat-icon><span>Mi cuenta</span>
+    </button>
+    <button *ngIf="activa" class="cart-button" type="button" aria-label="Abrir carrito" (click)="mostrarCarrito = !mostrarCarrito">
       <mat-icon>shopping_bag</mat-icon>
       <span>{{ unidadesCarrito }}</span>
     </button>
@@ -206,6 +209,28 @@
       <button *ngIf="!activa" class="primary-action" type="button" (click)="cerrarEditor(); solicitarPedido()">
         Quiero pedir este producto
       </button>
+    </section>
+  </div>
+
+  <div *ngIf="mostrarCuenta" class="sheet-backdrop" (click)="cerrarCuenta()">
+    <section class="bottom-sheet account-sheet" role="dialog" aria-modal="true" aria-label="Mi cuenta" (click)="$event.stopPropagation()">
+      <header><div><span>Tu mesa</span><h2>Mi cuenta</h2></div><button type="button" aria-label="Cerrar" (click)="cerrarCuenta()"><mat-icon>close</mat-icon></button></header>
+      <p class="account-intro">Productos de esta cuenta, incluidos los solicitados al personal.</p>
+      <p *ngIf="cargandoCuenta" class="account-message">Consultando tu cuenta…</p>
+      <div *ngIf="errorCuenta" class="account-message" role="alert">{{ errorCuenta }} <button type="button" (click)="actualizarCuenta()">Reintentar</button></div>
+      <ng-container *ngIf="cuenta as resumen">
+        <p *ngIf="resumen.Productos.length === 0" class="account-message">Todavía no hay productos en esta cuenta.</p>
+        <article *ngFor="let linea of resumen.Productos" class="account-line">
+          <div><strong>{{ linea.Cantidad }} × {{ linea.Producto }}</strong><small>{{ carta?.Moneda }} {{ linea.Precio | number:'1.2-2' }} por unidad <span *ngIf="linea.Descuento"> · Descuento: {{ carta?.Moneda }} {{ linea.Descuento | number:'1.2-2' }}</span></small><span *ngIf="linea.EstadoPreparacion || linea.Componentes.length === 0" class="account-status">{{ textoEstadoPreparacion(linea.EstadoPreparacion) }}</span><small *ngFor="let componente of linea.Componentes">{{ componente.Cantidad }} × {{ componente.Producto }} · {{ textoEstadoPreparacion(componente.EstadoPreparacion) }}</small></div>
+          <b>{{ carta?.Moneda }} {{ linea.Importe | number:'1.2-2' }}</b>
+        </article>
+        <div class="account-totals">
+          <div><span>Total de la cuenta abierta</span><strong>{{ carta?.Moneda }} {{ resumen.Total | number:'1.2-2' }}</strong></div>
+          <div *ngIf="resumen.AnticiposOnline > 0"><span>Anticipos online</span><strong>− {{ carta?.Moneda }} {{ resumen.AnticiposOnline | number:'1.2-2' }}</strong></div>
+          <div class="account-balance"><span>Saldo pendiente</span><strong>{{ carta?.Moneda }} {{ resumen.SaldoPendiente | number:'1.2-2' }}</strong></div>
+        </div>
+        <small class="account-refresh">La cuenta se actualiza automáticamente mientras está abierta. Los estados dependen de la actualización del restaurante.</small>
+      </ng-container>
     </section>
   </div>
 

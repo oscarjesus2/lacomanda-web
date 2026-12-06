@@ -6,6 +6,7 @@ import { ApiResponse } from '../interfaces/apirResponse.interface';
 import {
   CartaPublicaMesaCliente,
   CartaMesaCliente,
+  CuentaMesaCliente,
   CheckoutCuentaMesa,
   CrearCheckoutPedidoMesaCliente,
   ConsultarAsistenteCartaMesaCliente,
@@ -70,6 +71,13 @@ export class MesaClienteService {
   consultarCarta(token: string): Observable<ApiResponse<CartaMesaCliente>> {
     return this.http.get<ApiResponse<CartaMesaCliente>>(
       `${this.basePath}/carta`,
+      { headers: this.tenantHeaders().set('X-Mesa-Token', token) }
+    );
+  }
+
+  consultarCuenta(token: string): Observable<ApiResponse<CuentaMesaCliente>> {
+    return this.http.get<ApiResponse<CuentaMesaCliente>>(
+      `${this.basePath}/cuenta`,
       { headers: this.tenantHeaders().set('X-Mesa-Token', token) }
     );
   }
