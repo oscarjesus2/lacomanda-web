@@ -10,6 +10,14 @@ export interface ConfiguracionWhatsAppMeta {
   TemplateName: string;
   TemplateLanguage: string;
   TokenConfigurado: boolean;
+  Parametros: string[];
+  CamposDisponibles: CampoWhatsApp[];
+}
+
+export interface CampoWhatsApp {
+  Codigo: string;
+  Nombre: string;
+  Grupo: string;
 }
 
 export interface ActualizarConfiguracionWhatsAppMeta {
@@ -19,6 +27,7 @@ export interface ActualizarConfiguracionWhatsAppMeta {
   TemplateName: string;
   TemplateLanguage: string;
   AccessToken?: string;
+  Parametros: string[];
 }
 
 @Injectable({ providedIn: 'root' })
@@ -33,5 +42,9 @@ export class WhatsappMetaConfiguracionService {
 
   guardar(request: ActualizarConfiguracionWhatsAppMeta) {
     return this.http.put<ApiResponse<ConfiguracionWhatsAppMeta>>(this.url, request);
+  }
+
+  probar(telefono: string, configuracion: ActualizarConfiguracionWhatsAppMeta) {
+    return this.http.post<ApiResponse<boolean>>(`${this.url}/probar`, { Telefono: telefono, Configuracion: configuracion });
   }
 }

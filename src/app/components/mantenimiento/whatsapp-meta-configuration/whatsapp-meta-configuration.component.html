@@ -15,7 +15,7 @@
       </section>
       <section class="dialog-form-section">
         <h3 class="dialog-form-section__title"><mat-icon>key</mat-icon>Datos de Meta</h3>
-        <p class="dialog-form-section__hint">Introduce los datos de WhatsApp Business Platform y una plantilla aprobada con cabecera de documento y dos parámetros: negocio y comprobante.</p>
+        <p class="dialog-form-section__hint">Introduce los datos de la cuenta del negocio y una plantilla aprobada con cabecera para el PDF.</p>
         <div class="dialog-form-grid">
           <mat-form-field appearance="fill"><mat-label>Versión de Graph API</mat-label><input matInput name="apiVersion" [(ngModel)]="apiVersion" placeholder="v23.0" maxlength="20" [required]="active"></mat-form-field>
           <mat-form-field appearance="fill"><mat-label>Identificador del número de teléfono</mat-label><input matInput name="phoneNumberId" [(ngModel)]="phoneNumberId" maxlength="40" [required]="active"></mat-form-field>
@@ -24,7 +24,28 @@
           <mat-form-field appearance="fill"><mat-label>Token de acceso de Meta</mat-label><input matInput type="password" name="accessToken" [(ngModel)]="accessToken" autocomplete="new-password" maxlength="4096" [required]="active && !configuration.TokenConfigurado"><mat-hint *ngIf="configuration.TokenConfigurado">Ya configurado. Déjalo vacío para conservarlo.</mat-hint></mat-form-field>
         </div>
       </section>
+      <section class="dialog-form-section">
+        <h3 class="dialog-form-section__title"><mat-icon>list_alt</mat-icon>Parámetros de la plantilla</h3>
+        <p class="dialog-form-section__hint">Añade los parámetros del mensaje en el mismo orden que en Meta y selecciona el dato del comprobante para cada uno.</p>
+        <div class="dialog-form-grid" *ngFor="let parametro of parametros; let i = index; trackBy: trackParameter">
+          <mat-form-field appearance="fill">
+            <mat-label>Parámetro {{ i + 1 }}</mat-label>
+            <mat-select [name]="'parametro' + i" [(ngModel)]="parametros[i]" required>
+              <mat-option *ngFor="let campo of campos" [value]="campo.Codigo">{{ campo.Grupo }} · {{ campo.Nombre }}</mat-option>
+            </mat-select>
+          </mat-form-field>
+          <button mat-icon-button type="button" aria-label="Quitar parámetro" (click)="removeParameter(i)"><mat-icon>delete_outline</mat-icon></button>
+        </div>
+        <button mat-stroked-button type="button" (click)="addParameter()" [disabled]="parametros.length >= 30"><mat-icon>add</mat-icon>Añadir parámetro</button>
+      </section>
+      <section class="dialog-form-section">
+        <h3 class="dialog-form-section__title"><mat-icon>send</mat-icon>Probar conexión</h3>
+        <p class="dialog-form-section__hint">Envía un PDF de ejemplo al número indicado y comprueba su recepción antes de activar la configuración. Meta puede cobrar el mensaje de prueba a la cuenta del negocio.</p>
+        <mat-form-field appearance="fill"><mat-label>WhatsApp para la prueba</mat-label><input matInput type="tel" name="telefonoPrueba" [(ngModel)]="telefonoPrueba" placeholder="+51987654321" maxlength="16"></mat-form-field>
+        <button mat-stroked-button type="button" (click)="test()" [disabled]="testing || !readyToTest"><mat-icon>send</mat-icon>{{ testing ? 'Enviando prueba...' : 'Enviar prueba' }}</button>
+        <p class="dialog-form-section__hint" *ngIf="active && !readyToSave">Para guardar la configuración activa, realiza la prueba y confirma que llegó.</p>
+      </section>
     </div>
-    <div class="dialog-form-actions"><button mat-stroked-button type="button" (click)="close()">Cerrar</button><button mat-raised-button color="primary" type="submit" [disabled]="saving || !readyToSave"><mat-icon>save</mat-icon>{{ saving ? 'Guardando…' : 'Guardar configuración' }}</button></div>
+    <div class="dialog-form-actions"><button mat-stroked-button type="button" (click)="close()">Cerrar</button><button mat-raised-button color="primary" type="submit" [disabled]="saving || testing || !readyToSave"><mat-icon>save</mat-icon>{{ saving ? 'Guardando…' : 'Guardar configuración' }}</button></div>
   </form>
 </div>
