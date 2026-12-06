@@ -11,6 +11,7 @@ import {
   CrearCheckoutPedidoMesaCliente,
   ConsultarAsistenteCartaMesaCliente,
   ConfirmarSolicitudMesa,
+  ContextoConfirmacionMesa,
   EstadoAccesoMesa,
   EstadoPagoCuentaMesa,
   PedidoMesaClienteResultado,
@@ -176,6 +177,12 @@ export class MesaClienteService {
   listarPendientes(): Observable<ApiResponse<SolicitudMesaPendiente[]>> {
     return this.http.get<ApiResponse<SolicitudMesaPendiente[]>>(
       `${this.basePath}/solicitudes-pendientes`
+    );
+  }
+
+  consultarContextoConfirmacion(idSesion: number): Observable<ApiResponse<ContextoConfirmacionMesa>> {
+    return this.http.get<ApiResponse<ContextoConfirmacionMesa>>(
+      `${this.basePath}/solicitudes/${idSesion}/contexto`
     );
   }
 

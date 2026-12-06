@@ -81,7 +81,7 @@
                 (click)="canalVenta(canalVentaEnum.ENTRADAS)" [disabled]="isCanalVentaDisabled">
           <fa-icon [icon]="faWalking"></fa-icon> {{ 'admission' | tenantText }}
         </button>
-        <button (click)="Refresh()">
+        <button (click)="Refresh()" [disabled]="actualizandoVista" [attr.aria-busy]="actualizandoVista">
           <fa-icon [icon]="faSync"></fa-icon> {{ 'refresh' | tenantText }}
         </button>
         <button *ngIf="isModoMozo && reservasHabilitadas" type="button" class="channel-buttons__reservations" (click)="abrirAgendaReservas()">

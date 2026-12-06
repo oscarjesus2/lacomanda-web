@@ -5,6 +5,8 @@ export interface DialogConfirmarPresenciaMesaData {
   espacio: string;
   numero: number;
   codigoVisual: string;
+  tienePedidoAbierto: boolean;
+  requiereNumeroPersonas: boolean;
 }
 
 @Component({
@@ -22,6 +24,10 @@ export class DialogConfirmarPresenciaMesaComponent {
 
   confirmar(): void {
     this.intentoConfirmar = true;
+    if (!this.data.requiereNumeroPersonas) {
+      this.dialogRef.close(0);
+      return;
+    }
     const nroPax = Number(this.nroPax);
 
     if (!Number.isInteger(nroPax) || nroPax < 1) return;

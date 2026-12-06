@@ -142,6 +142,7 @@ export class VentaComponent implements OnInit, AfterViewInit, OnDestroy {
   public user: Usuario;
   public config: Configuracion | null = null;
   public pagosOnlineHabilitados = false;
+  public actualizandoVista = false;
   public cobroMovilActivo = false;
 
   /** Interruptor maestro: la cortesía solo aplica si está habilitada en la config global,
@@ -3497,33 +3498,46 @@ export class VentaComponent implements OnInit, AfterViewInit, OnDestroy {
   }
 
   async Refresh(): Promise<void> {
+    if (this.actualizandoVista || !this.turnoAbierto?.IdTurno) return;
+    this.actualizandoVista = true;
     try {
       this.spinnerService.show();
-
-      // Ejecutar las solicitudes en paralelo
-      const [productsData, espaciosData, pedidoResponse] = await Promise.all([
-        lastValueFrom(this.productService.getAllProductosTablero()),
-        lastValueFrom(this.espaciosService.GetAllEspaciosConPedidos()),
-        lastValueFrom(this.pedidoService.ObtenerPedidosByIdTurno(this.turnoAbierto.IdTurno))
+      const resultados = await Promise.allSettled([
+        (async () => {
+          const response = await lastValueFrom(this.espaciosService.GetAllEspaciosConPedidos());
+          if (!response?.Success || !Array.isArray(response.Data)) throw new Error('espacios');
+          this.listaEspaciosTotal = response.Data;
+          const ambiente = this.ambienteActual ?? this.listAmbiente?.find(item => item.Estado === 1);
+          if (ambiente) await this.MostrarEspacios_x_Ambiente(ambiente);
+        })(),
+        (async () => {
+          const response = await lastValueFrom(this.productService.getAllProductosTablero());
+          if (!response?.Success || !Array.isArray(response.Data)) throw new Error('productos');
+          this.listProducts = response.Data;
+        })(),
+        (async () => {
+          const response = await lastValueFrom(this.pedidoService.ObtenerPedidosByIdTurno(this.turnoAbierto.IdTurno));
+          if (!response?.Success || !Array.isArray(response.Data)) throw new Error('pedidos');
+          this.listaPedidosPendientes = response.Data;
+          this.listaPedido_x_Canal = this.mostrandoPendientesCobro
+            ? this.pedidosPendientesCobro
+            : this.listaPedidosPendientes.filter(pedido =>
+              pedido.Estado === PedidoEstadoEnum.Activo && pedido.IdCanalVenta === this.idCanalVentaSelected);
+        })(),
       ]);
-
-      // Actualizar los datos con los resultados obtenidos
-      this.listProducts = productsData.Data;
-      this.listaEspaciosTotal = espaciosData.Data;
-
-      if (pedidoResponse.Success) {
-        this.listaPedidosPendientes = pedidoResponse.Data;
+      const secciones: TenantTextKey[] = ['refreshSpaces', 'refreshProducts', 'refreshOrders'];
+      const fallidas = resultados
+        .map((resultado, indice) => resultado.status === 'rejected' ? this.textCatalog.get(secciones[indice]) : null)
+        .filter((seccion): seccion is string => seccion !== null);
+      if (fallidas.length > 0) {
+        void Notificar.error(
+          this.textCatalog.get('refreshPartialErrorTitle'),
+          this.textCatalog.get('refreshPartialErrorDetail', { sections: fallidas.join(', ') }),
+        );
       }
-
-      // Mostrar las espacios en el ambiente correspondiente
-      const result = this.listAmbiente.find(item => item.Estado == 1);
-      if (result) this.MostrarEspacios_x_Ambiente(result);
-
-    } catch (error) {
-      console.error('Error al refrescar los datos', error);
-      // Aquí podrías manejar el error y mostrar un mensaje al usuario si es necesario
     } finally {
-      this.spinnerService.hide();  // Ocultar el spinner al finalizar
+      this.actualizandoVista = false;
+      this.spinnerService.hide();
     }
   }
 

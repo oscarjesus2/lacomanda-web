@@ -59,6 +59,11 @@ export interface SolicitudMesaPendiente {
   ExpiraUtc: Date;
 }
 
+export interface ContextoConfirmacionMesa {
+  TienePedidoAbierto: boolean;
+  RequiereNumeroPersonas: boolean;
+}
+
 export interface ConfirmarSolicitudMesa {
   IdCaja: number;
   IdTurno: number;
