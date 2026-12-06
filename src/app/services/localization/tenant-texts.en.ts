@@ -376,7 +376,7 @@ export const EN_TEXTS = {
   spacesWithPrebillHint: 'Spaces shown in green with an issued pre-bill.',
   quickAccess: 'Quick access',
   reservations: 'Reservations',
-  tableRequests: 'Requests',
+  tableRequests: 'QR requests',
   orderNumber: 'Order No.',
   delivery: 'Delivery',
   phone: 'Phone',

@@ -377,7 +377,7 @@ export const ES_TEXTS: Record<TenantTextKey, string> = {
   spacesWithPrebillHint: 'Espacios en color verde con una precuenta emitida.',
   quickAccess: 'Accesos rápidos',
   reservations: 'Reservas',
-  tableRequests: 'Solicitudes',
+  tableRequests: 'Solicitudes QR',
   orderNumber: 'Pedido N.º',
   delivery: 'Entrega',
   phone: 'Teléfono',
