@@ -48,33 +48,10 @@
     </button>
   </section>
 
-  <section
-    *ngIf="cartaDisponible && (puedePagarCuenta || verificandoPago || pagoCompletado)"
-    class="mobile-payment"
-    [class.mobile-payment--success]="pagoCompletado"
-    aria-live="polite">
-    <div class="mobile-payment__icon">
-      <mat-icon [class.state-icon--spin]="verificandoPago">{{ pagoCompletado ? 'check_circle' : (verificandoPago ? 'sync' : 'account_balance_wallet') }}</mat-icon>
-    </div>
-    <div class="mobile-payment__content">
-      <strong>{{ pagoCompletado ? 'Cuenta pagada' : (verificandoPago ? 'Confirmando tu pago' : (anticipoConfirmado ? 'Anticipo registrado' : '¿Quieres pagar desde tu móvil?')) }}</strong>
-      <span *ngIf="pagoCompletado || verificandoPago || anticipoConfirmado">{{ estadoPagoTexto }}</span>
-      <span *ngIf="puedePagarCuenta && !verificandoPago">
-        Puedes abonar todo o parte del saldo. El comprobante fiscal se emitirá al cerrar la cuenta.
-      </span>
-    </div>
-    <label *ngIf="puedePagarCuenta && !verificandoPago" class="mobile-payment__amount">
-      <span>Importe a pagar</span>
-      <input type="number" min="0.01" step="0.01" [(ngModel)]="montoPago" placeholder="Saldo completo">
-    </label>
-    <button
-      *ngIf="puedePagarCuenta && !verificandoPago"
-      type="button"
-      [disabled]="iniciandoPago"
-      (click)="pagarCuenta()">
-      <mat-icon>{{ iniciandoPago ? 'progress_activity' : 'lock' }}</mat-icon>
-      {{ iniciandoPago ? 'Abriendo pago…' : 'Pagar a cuenta' }}
-    </button>
+  <section *ngIf="cartaDisponible && !mostrarCuenta && (verificandoPago || pagoCompletado || anticipoConfirmado)"
+    class="mobile-payment mobile-payment--status" [class.mobile-payment--success]="pagoCompletado" aria-live="polite">
+    <div class="mobile-payment__icon"><mat-icon [class.state-icon--spin]="verificandoPago">{{ pagoCompletado ? 'check_circle' : (verificandoPago ? 'sync' : 'account_balance_wallet') }}</mat-icon></div>
+    <div class="mobile-payment__content"><strong>{{ pagoCompletado ? 'Cuenta pagada' : (verificandoPago ? 'Confirmando tu pago' : 'Pago confirmado') }}</strong><span>{{ estadoPagoTexto }}</span></div>
   </section>
 
   <section *ngIf="cartaDisponible" class="carta-layout">
@@ -129,7 +106,7 @@
   </footer>
 
   <div *ngIf="aviso" class="toast-success">{{ aviso }}</div>
-  <div *ngIf="cartaDisponible && error" class="toast-error" (click)="error = ''">{{ error }}</div>
+  <div *ngIf="cartaDisponible && error && !mostrarCuenta" class="toast-error" (click)="error = ''">{{ error }}</div>
 
   <div *ngIf="mostrarAcceso && !activa" class="sheet-backdrop" (click)="mostrarAcceso = false">
     <section class="access-sheet" aria-live="polite" (click)="$event.stopPropagation()">
@@ -218,6 +195,7 @@
       <p class="account-intro">Productos de esta cuenta, incluidos los solicitados al personal.</p>
       <p *ngIf="cargandoCuenta" class="account-message">Consultando tu cuenta…</p>
       <div *ngIf="errorCuenta" class="account-message" role="alert">{{ errorCuenta }} <button type="button" (click)="actualizarCuenta()">Reintentar</button></div>
+      <div *ngIf="error" class="account-message account-message--error" role="alert">{{ error }}</div>
       <ng-container *ngIf="cuenta as resumen">
         <p *ngIf="resumen.Productos.length === 0" class="account-message">Todavía no hay productos en esta cuenta.</p>
         <article *ngFor="let linea of resumen.Productos" class="account-line">
@@ -229,8 +207,36 @@
           <div *ngIf="resumen.AnticiposOnline > 0"><span>Anticipos online</span><strong>− {{ carta?.Moneda }} {{ resumen.AnticiposOnline | number:'1.2-2' }}</strong></div>
           <div class="account-balance"><span>Saldo pendiente</span><strong>{{ carta?.Moneda }} {{ resumen.SaldoPendiente | number:'1.2-2' }}</strong></div>
         </div>
-        <small class="account-refresh">La cuenta se actualiza automáticamente mientras está abierta. Los estados dependen de la actualización del restaurante.</small>
       </ng-container>
+      <section
+        *ngIf="(cuenta && cuenta.SaldoPendiente > 0 && puedePagarCuenta && !pagoCompletado) || verificandoPago || pagoCompletado || anticipoConfirmado"
+        class="mobile-payment"
+        [class.mobile-payment--success]="pagoCompletado"
+        aria-live="polite">
+        <div class="mobile-payment__icon">
+          <mat-icon [class.state-icon--spin]="verificandoPago">{{ pagoCompletado ? 'check_circle' : (verificandoPago ? 'sync' : 'account_balance_wallet') }}</mat-icon>
+        </div>
+        <div class="mobile-payment__content">
+          <strong>{{ pagoCompletado ? 'Cuenta pagada' : (verificandoPago ? 'Confirmando tu pago' : (anticipoConfirmado ? 'Anticipo registrado' : '¿Quieres pagar desde tu móvil?')) }}</strong>
+          <span *ngIf="pagoCompletado || verificandoPago || anticipoConfirmado">{{ estadoPagoTexto }}</span>
+          <span *ngIf="cuenta && cuenta.SaldoPendiente > 0 && puedePagarCuenta && !verificandoPago && !pagoCompletado">
+            Puedes abonar todo o parte del saldo. El comprobante fiscal se emitirá al cerrar la cuenta.
+          </span>
+        </div>
+        <label *ngIf="cuenta && cuenta.SaldoPendiente > 0 && puedePagarCuenta && !verificandoPago && !pagoCompletado" class="mobile-payment__amount">
+          <span>Importe a pagar</span>
+          <input type="number" min="0.01" step="0.01" [(ngModel)]="montoPago" placeholder="Saldo completo">
+        </label>
+        <button
+          *ngIf="cuenta && cuenta.SaldoPendiente > 0 && puedePagarCuenta && !verificandoPago && !pagoCompletado"
+          type="button"
+          [disabled]="iniciandoPago"
+          (click)="pagarCuenta()">
+          <mat-icon>{{ iniciandoPago ? 'progress_activity' : 'lock' }}</mat-icon>
+          {{ iniciandoPago ? 'Abriendo pago…' : 'Pagar a cuenta' }}
+        </button>
+      </section>
+      <small *ngIf="cuenta" class="account-refresh">La cuenta se actualiza automáticamente mientras está abierta. Los estados dependen de la actualización del restaurante.</small>
     </section>
   </div>
 

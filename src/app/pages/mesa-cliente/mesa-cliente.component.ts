@@ -708,6 +708,10 @@ export class MesaClienteComponent implements OnInit, OnDestroy {
       sessionStorage.removeItem(this.storageKey);
       this.carrito = [];
       this.mostrarCarrito = false;
+      this.versionCuenta++;
+      if (this.cuentaTimer) clearTimeout(this.cuentaTimer);
+      this.cuentaTimer = undefined;
+      this.cuenta = undefined;
       this.limpiarContextoAsistente();
       return;
     }
@@ -735,6 +739,7 @@ export class MesaClienteComponent implements OnInit, OnDestroy {
       sessionStorage.removeItem(this.paymentStorageKey);
       sessionStorage.removeItem(this.paymentProviderStorageKey);
       this.montoPago = undefined;
+      if (this.mostrarCuenta) this.actualizarCuenta();
       return;
     }
 
