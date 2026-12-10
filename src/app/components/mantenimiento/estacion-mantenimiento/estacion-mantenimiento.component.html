@@ -105,6 +105,17 @@
       <mat-error>Selecciona al menos un área de impresión.</mat-error>
     </mat-form-field>
 
+    <mat-form-field *ngIf="esCaja" class="full-width" appearance="fill">
+      <mat-label>{{ 'receiptPrintArea' | tenantText }}</mat-label>
+      <mat-select [(ngModel)]="areaComprobanteSeleccionada" name="idAreaImpresionComprobante">
+        <mat-option [value]="0">{{ 'receiptDefaultPrinter' | tenantText }}</mat-option>
+        <mat-option *ngFor="let area of areasImpresion" [value]="area.IdAreaImpresion">
+          {{ area.Descripcion }} · {{ area.NombreImpresora }}
+        </mat-option>
+      </mat-select>
+      <mat-hint>{{ 'receiptPrintAreaHint' | tenantText }}</mat-hint>
+    </mat-form-field>
+
     <mat-form-field class="full-width" appearance="fill">
       <mat-label>{{ 'description' | tenantText }}</mat-label>
       <input matInput [(ngModel)]="estacion.Descripcion" name="descripcion" required>

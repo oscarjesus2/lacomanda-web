@@ -88,6 +88,11 @@ export class LicenciaTenantService {
     return this.estado$;
   }
 
+  /** Reutiliza la licencia ya resuelta al registrar la sesión. */
+  inicializarConLicencia(licencia: LicenciaTenant | null): void {
+    this.estado$ = of(this.construirEstado(licencia));
+  }
+
   /** Licencia efectiva, o `null` si el tenant no tiene suscripción. */
   obtenerLicencia(): Observable<LicenciaTenant | null> {
     return this.obtenerEstado().pipe(map(estado => estado.licencia));

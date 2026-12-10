@@ -119,6 +119,7 @@ export class VentaService {
         confirmarEmisionSinConfiguracionSunat = false,
         correoComprobante: string | null = null,
         telefonoComprobante: string | null = null,
+        identificadorDispositivo: string | null = null,
     ): Observable<ApiResponse<ImpresionDTO[]>> {
 
         const body = {
@@ -134,6 +135,7 @@ export class VentaService {
                 confirmarEmisionSinConfiguracionSunat,
             CorreoComprobante: correoComprobante,
             TelefonoComprobante: telefonoComprobante,
+            IdentificadorDispositivo: identificadorDispositivo,
         };
 
         return this.http.post<ApiResponse<ImpresionDTO[]>>(this.basePath + 'grabardocumentoventa', body);

@@ -1,5 +1,5 @@
 import { Component, OnInit, ViewChild } from '@angular/core';
-import { MatDialogRef } from '@angular/material/dialog';
+import { MatDialog, MatDialogRef } from '@angular/material/dialog';
 import { MatPaginator } from '@angular/material/paginator';
 import { MatTableDataSource } from '@angular/material/table';
 import { NgForm } from '@angular/forms';
@@ -23,6 +23,7 @@ import { Estacion } from 'src/app/models/estacion.models';
 import { EstacionService } from 'src/app/services/estacion.service';
 import { DispositivoTipoEnum } from 'src/app/models/device.models';
 import { TenantTextCatalogService } from 'src/app/services/localization/tenant-text-catalog.service';
+import { FormatoComandaComponent } from '../formato-comanda/formato-comanda.component';
 
 interface AreaImpresionEquipo extends AreaImpresion {
   NombreImpresoraGuardada: string;
@@ -71,7 +72,12 @@ export class AreaImpresionMantenimientoComponent implements OnInit {
     private deviceCapabilities: DeviceCapabilitiesService,
     private estacionService: EstacionService,
     private textCatalog: TenantTextCatalogService,
+    private dialog: MatDialog,
   ) {}
+
+  personalizarComanda(): void {
+    this.dialog.open(FormatoComandaComponent, { width: '1000px', maxWidth: '96vw', maxHeight: '95vh' });
+  }
 
   get agenteRemotoRecomendado(): boolean {
     return this.deviceCapabilities.requiresRemotePrintAgent();

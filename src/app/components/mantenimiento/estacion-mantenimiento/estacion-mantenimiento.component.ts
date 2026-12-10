@@ -95,11 +95,11 @@ export class EstacionMantenimientoComponent implements OnInit {
     ).subscribe(habilitada => {
       if (habilitada) {
         this.tipos = [...this.tipos, { value: EstacionTipoEnum.COCINA, label: 'Preparación' }];
-        this.areaImpresionService.listar().subscribe({
-          next: areas => this.areasImpresion = areas,
-          error: () => Notificar.informacion('Áreas de impresión', 'No se pudieron cargar las áreas de preparación.', 'warning'),
-        });
       }
+    });
+    this.areaImpresionService.listar().subscribe({
+      next: areas => this.areasImpresion = areas,
+      error: () => Notificar.informacion('Áreas de impresión', 'No se pudieron cargar las áreas de impresión.', 'warning'),
     });
     this.cargarEstaciones();
     this.cargarCajas();
@@ -118,8 +118,21 @@ export class EstacionMantenimientoComponent implements OnInit {
     return this.estacion.Tipo === EstacionTipoEnum.COCINA;
   }
 
+  get esCaja(): boolean {
+    return this.estacion.Tipo === EstacionTipoEnum.CAJA;
+  }
+
+  get areaComprobanteSeleccionada(): number {
+    return this.estacion.IdAreaImpresionComprobante ?? 0;
+  }
+
+  set areaComprobanteSeleccionada(valor: number) {
+    this.estacion.IdAreaImpresionComprobante = valor > 0 ? valor : null;
+  }
+
   alCambiarTipo(): void {
     if (!this.esPreparacion) this.estacion.IdsAreasPreparacion = [];
+    if (!this.esCaja) this.estacion.IdAreaImpresionComprobante = null;
   }
 
   get seVincularaEsteDispositivo(): boolean {

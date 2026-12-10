@@ -29,6 +29,10 @@ import { Usuario } from 'src/app/models/usuario.models';
 import Swal from 'sweetalert2';
 import { firstValueFrom } from 'rxjs';
 import { esConfiguracionPersistida } from 'src/app/components/configuracion-inicial/configuracion-persistida';
+import { DeviceIdentifierService } from 'src/app/services/device-identifier.service';
+import { DeviceCapabilitiesService } from 'src/app/services/device-capabilities.service';
+import { EstacionSessionRealtimeService } from 'src/app/services/estacion-session-realtime.service';
+import { LicenciaTenantService } from 'src/app/services/licencia-tenant.service';
 
 interface PendingLogin {
   TenantId: string;
@@ -95,6 +99,10 @@ export class LoginComponent implements OnInit, OnDestroy {
     private usuarioService: UsuarioService,
     private sesionUsuario: SesionUsuarioService,
     private textCatalog: TenantTextCatalogService,
+    private deviceIdentifier: DeviceIdentifierService,
+    private deviceCapabilities: DeviceCapabilitiesService,
+    private stationRealtime: EstacionSessionRealtimeService,
+    private licenciaTenant: LicenciaTenantService,
   ) {}
 
   @HostListener('window:beforeinstallprompt', ['$event'])
@@ -361,7 +369,7 @@ export class LoginComponent implements OnInit, OnDestroy {
       return;
     }
 
-    if (!this.CurrentIP && !isAdmin && !isGerente) {
+    if (!this.CurrentIP && !isAdmin && !isGerente && !isCaja) {
       this.finalizarIndicadorLogin();
       void Swal.fire({
         title: this.textCatalog.get('stationNotConfigured'),
@@ -389,12 +397,87 @@ export class LoginComponent implements OnInit, OnDestroy {
       'manage_accounts',
     );
     try {
-      await this.sesionUsuario.registrarAhora();
+      await this.sesionUsuario.registrarAhora(!this.CurrentIP && !isAdmin && !isGerente && isCaja);
     } catch (error) {
       this.storageService.removeCurrentSession();
+      if (error instanceof Error && error.message === 'PRUEBA_NO_VIGENTE_PARA_DISPOSITIVO') {
+        this.finalizarIndicadorLogin();
+        void Swal.fire({
+          title: this.textCatalog.get('stationNotConfigured'),
+          text: this.textCatalog.get('stationIdentifierMissing'),
+          icon: 'warning',
+          confirmButtonText: this.textCatalog.get('accept'),
+        }).then(() => this.rechazarSesionKeycloak(tokens, pending));
+        return;
+      }
       throw error;
     }
     this.inicializarCulturaUsuario(session, usuario);
+
+    const licencia = isAdmin || isGerente || isCaja
+      ? await firstValueFrom(this.licenciaTenant.obtenerEstado())
+      : null;
+    if (licencia?.licencia?.Estado === 'EnPrueba') {
+      const targetUrl = this.returnUrlSeguro(pending.ReturnUrl) ?? '/dashboard';
+      this.ensureConfigThenNavigate(targetUrl, () => {
+        void this.continuarInicioEnPrueba(session, usuario, pending, tokens, isAdmin, isGerente);
+      });
+      return;
+    }
+
+    this.continuarInicioHabitual(session, usuario, pending, tokens, isAdmin, isGerente);
+  }
+
+  private async continuarInicioEnPrueba(
+    session: Session,
+    usuario: Usuario,
+    pending: PendingLogin,
+    tokens: { refreshToken: string; idToken?: string },
+    isAdmin: boolean,
+    isGerente: boolean,
+  ): Promise<void> {
+    this.spinnerService.show();
+    this.actualizarIndicadorLogin(
+      this.textCatalog.get('detectingStationTitle'),
+      this.textCatalog.get('detectingStationMessage'),
+      'computer',
+    );
+    if (await this.intentarVincularCajaPrueba(session, usuario)) {
+      await this.navegarTrasLogin('/caja');
+      return;
+    }
+
+    this.continuarInicioHabitual(session, usuario, pending, tokens, isAdmin, isGerente, true);
+  }
+
+  private continuarInicioHabitual(
+    session: Session,
+    usuario: Usuario,
+    pending: PendingLogin,
+    tokens: { refreshToken: string; idToken?: string },
+    isAdmin: boolean,
+    isGerente: boolean,
+    configuracionValidada = false,
+  ): void {
+    if (!this.CurrentIP && !isAdmin && !isGerente) {
+      this.finalizarIndicadorLogin();
+      void Swal.fire({
+        title: this.textCatalog.get('stationNotConfigured'),
+        text: this.textCatalog.get('stationIdentifierMissing'),
+        icon: 'warning',
+        confirmButtonText: this.textCatalog.get('accept'),
+      }).then(() => this.rechazarSesionKeycloak(tokens, pending));
+      return;
+    }
+
+    const navegarAlPanel = (): void => {
+      const destino = this.returnUrlSeguro(pending.ReturnUrl) ?? '/dashboard';
+      if (configuracionValidada) {
+        void this.navegarTrasLogin(destino);
+      } else {
+        this.ensureConfigThenNavigate(destino);
+      }
+    };
 
     if (this.CurrentIP) {
       this.actualizarIndicadorLogin(
@@ -405,19 +488,15 @@ export class LoginComponent implements OnInit, OnDestroy {
       this.estacionService.getAll().subscribe({
         next: (estResp) => {
           const estaciones = estResp?.Data ?? [];
-          const estacion   = estaciones.find(e => e.IdentificadorUnico === this.CurrentIP);
-
+          const estacion = estaciones.find(e => e.IdentificadorUnico === this.CurrentIP);
           if (!estacion) {
-            this.ensureConfigThenNavigate(
-              this.returnUrlSeguro(pending.ReturnUrl) ?? '/dashboard',
-            );
+            navegarAlPanel();
             return;
           }
 
           usuario.TipoCompu = estacion.Tipo;
-          session.User      = usuario;
+          session.User = usuario;
           this.storageService.setCurrentSession(session);
-
           if (estacion.Tipo === EstacionTipoEnum.CAJA) {
             void this.navegarTrasLogin('/caja');
           } else if (estacion.Tipo === EstacionTipoEnum.MOZO) {
@@ -425,26 +504,44 @@ export class LoginComponent implements OnInit, OnDestroy {
           } else if (estacion.Tipo === EstacionTipoEnum.COCINA) {
             void this.navegarTrasLogin('/preparacion');
           } else {
-            this.ensureConfigThenNavigate(
-              this.returnUrlSeguro(pending.ReturnUrl) ?? '/dashboard',
-            );
+            navegarAlPanel();
           }
         },
         error: (error) => {
           this.finalizarIndicadorLogin();
           this.storageService.removeCurrentSession();
-          if (error?.status === 402) {
-            return;
-          }
+          if (error?.status === 402) return;
           this.notificationService.showError(this.textCatalog.get('couldNotLoadStations'));
           this.loadTenants();
-        }
+        },
       });
-
     } else {
-      this.ensureConfigThenNavigate(
-        this.returnUrlSeguro(pending.ReturnUrl) ?? '/dashboard',
-      );
+      navegarAlPanel();
+    }
+  }
+
+  private async intentarVincularCajaPrueba(session: Session, usuario: Usuario): Promise<boolean> {
+    const identifier = this.deviceIdentifier.getIdentifier()
+      || this.deviceIdentifier.generateIdentifier();
+    try {
+      const response = await firstValueFrom(this.estacionService.assignTrialRegister(
+        identifier,
+        this.deviceCapabilities.getDeviceType(),
+      ));
+      if (!response?.Success || !response.Data) return false;
+
+      this.deviceIdentifier.saveIdentifier(identifier);
+      this.deviceIdentifier.markStationLinkConfirmed(identifier);
+      this.CurrentIP = identifier;
+      session.Ip = identifier;
+      usuario.TipoCompu = EstacionTipoEnum.CAJA;
+      session.User = usuario;
+      this.storageService.setCurrentSession(session);
+      this.stationRealtime.restart();
+      return true;
+    } catch (error) {
+      console.warn('No se pudo comprobar la asignación automática de caja.', error);
+      return false;
     }
   }
 
@@ -518,7 +615,7 @@ export class LoginComponent implements OnInit, OnDestroy {
            cfg.IdTipoIdentidad !== null && cfg.IdTipoIdentidad !== undefined;
   }
 
-  private ensureConfigThenNavigate(targetUrl: string): void {
+  private ensureConfigThenNavigate(targetUrl: string, alCompletar?: () => void): void {
     this.spinnerService.show();
     this.actualizarIndicadorLogin(
       this.textCatalog.get('loadingRestaurantTitle'),
@@ -528,7 +625,8 @@ export class LoginComponent implements OnInit, OnDestroy {
     this.configService.get().subscribe({
       next: (cfg) => {
         if (this.isConfigValid(cfg)) {
-          void this.navegarTrasLogin(targetUrl);
+          if (alCompletar) alCompletar();
+          else void this.navegarTrasLogin(targetUrl);
         } else {
           this.finalizarIndicadorLogin();
           const dialogRef = this.dialog.open(ConfiguracionInicialComponent, {
@@ -538,7 +636,8 @@ export class LoginComponent implements OnInit, OnDestroy {
           });
           dialogRef.afterClosed().subscribe((result) => {
             if (result === true || result === 'saved') {
-              this.router.navigateByUrl(targetUrl);
+              if (alCompletar) alCompletar();
+              else this.router.navigateByUrl(targetUrl);
             } else {
               this.logoutAndReturnToLogin();
             }

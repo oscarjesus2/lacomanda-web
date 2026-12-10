@@ -1,0 +1,47 @@
+<div class="mant-panel dialog-panel dialog-panel--wide ticket-format">
+  <button mat-icon-button class="close-button" [attr.aria-label]="'close' | tenantText" (click)="cerrar()"><mat-icon>close</mat-icon></button>
+  <h2>{{ 'ticketFormatTitle' | tenantText }}</h2>
+  <p>{{ 'ticketFormatHelp' | tenantText }}</p>
+  <div *ngIf="cargando">{{ 'loading' | tenantText }}</div>
+  <p *ngIf="errorCarga" role="alert">{{ 'ticketFormatError' | tenantText }}</p>
+  <form *ngIf="!cargando && !errorCarga" #formatoForm="ngForm" (ngSubmit)="guardar()" class="ticket-format__layout">
+    <div class="ticket-format__controls">
+      <mat-form-field appearance="outline">
+        <mat-label>{{ 'ticketFont' | tenantText }}</mat-label>
+        <mat-select name="fuente" [(ngModel)]="formato.Fuente" (ngModelChange)="cambiar()" required>
+          <mat-option *ngFor="let fuente of fuentes" [value]="fuente">{{ fuente }}<span *ngIf="fuente === 'Verdana' && !verdanaDisponible">{{ 'ticketFontFallback' | tenantText }}</span></mat-option>
+        </mat-select>
+      </mat-form-field>
+      <mat-form-field appearance="outline">
+        <mat-label>{{ 'ticketTextSize' | tenantText }}</mat-label>
+        <input matInput type="number" name="texto" min="6" max="14" step="1" [(ngModel)]="formato.TamanoTexto" (ngModelChange)="cambiar()" required>
+        <mat-hint>6–14</mat-hint>
+      </mat-form-field>
+      <mat-form-field appearance="outline">
+        <mat-label>{{ 'ticketAreaSize' | tenantText }}</mat-label>
+        <input matInput type="number" name="area" min="6" max="20" step="1" [(ngModel)]="formato.TamanoArea" (ngModelChange)="cambiar()" required>
+        <mat-hint>6–20</mat-hint>
+      </mat-form-field>
+      <mat-form-field appearance="outline">
+        <mat-label>{{ 'ticketDestinationSize' | tenantText }}</mat-label>
+        <input matInput type="number" name="destino" min="6" max="20" step="1" [(ngModel)]="formato.TamanoDestino" (ngModelChange)="cambiar()" required>
+        <mat-hint>6–20</mat-hint>
+      </mat-form-field>
+      <mat-form-field appearance="outline">
+        <mat-label>{{ 'ticketNotesSize' | tenantText }}</mat-label>
+        <input matInput type="number" name="observacion" min="6" max="14" step="1" [(ngModel)]="formato.TamanoObservacion" (ngModelChange)="cambiar()" required>
+        <mat-hint>6–14</mat-hint>
+      </mat-form-field>
+      <div class="ticket-format__actions">
+        <button mat-stroked-button type="button" (click)="restablecer()">{{ 'ticketRestore' | tenantText }}</button>
+        <button mat-raised-button color="primary" type="submit" [disabled]="formatoForm.invalid || guardando || actualizando || errorPrevia">{{ 'save' | tenantText }}</button>
+      </div>
+    </div>
+    <section class="ticket-format__preview">
+      <div class="ticket-format__preview-header"><strong>{{ 'ticketPreview' | tenantText }}</strong><span *ngIf="actualizando">{{ 'ticketUpdating' | tenantText }}</span></div>
+      <p *ngIf="errorPrevia" role="alert">{{ 'ticketFormatError' | tenantText }}</p>
+      <iframe *ngIf="vista" [src]="vista" [title]="'ticketPreview' | tenantText"></iframe>
+      <button mat-button type="button" [disabled]="!vista || actualizando || errorPrevia" (click)="abrirPdf()"><mat-icon>open_in_new</mat-icon>{{ 'ticketOpenPrint' | tenantText }}</button>
+    </section>
+  </form>
+</div>

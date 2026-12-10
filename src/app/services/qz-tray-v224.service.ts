@@ -21,6 +21,7 @@ export interface LoteImpresionPedidoCompletado {
 interface DocumentoImpresionPendiente {
   documento: string;
   impresora: string;
+  permitirImpresoraPredeterminadaComoRespaldo: boolean;
   contexto?: ContextoDocumentoImpresionPedido;
 }
 
@@ -271,6 +272,10 @@ export class QzTrayV224Service {
         return true;
       }
 
+      if (!impresoraInstalada) {
+        throw new Error(`La impresora ${impresora} no está instalada en este equipo.`);
+      }
+
       try {
         await qz.print(qz.configs.create(impresoraInstalada ?? impresora), data);
         this.registrarConfianza(true);
@@ -306,7 +311,7 @@ export class QzTrayV224Service {
       // la pantalla del cajero a mitad de servicio para nada.
       if (puenteOperativo) {
         if (encolarFalloTransitorio && !this.reintentandoCola) {
-          this.encolar(ByteTicket, printerName, contexto);
+          this.encolar(ByteTicket, printerName, permitirImpresoraPredeterminadaComoRespaldo, contexto);
         }
         return false;
       }
@@ -477,6 +482,7 @@ export class QzTrayV224Service {
   private encolar(
     documento: string,
     impresora: string,
+    permitirImpresoraPredeterminadaComoRespaldo: boolean,
     contexto?: ContextoDocumentoImpresionPedido,
   ): void {
     if (this.pendientes.length >= QzTrayV224Service.maxPendientes) {
@@ -484,7 +490,7 @@ export class QzTrayV224Service {
       this.pendientes.shift();
     }
 
-    this.pendientes.push({ documento, impresora, contexto });
+    this.pendientes.push({ documento, impresora, permitirImpresoraPredeterminadaComoRespaldo, contexto });
     this.publicarPendientes();
     this.programarReintento();
   }
@@ -510,7 +516,7 @@ export class QzTrayV224Service {
         const impreso = await this.printPDF(
           siguiente.documento,
           siguiente.impresora,
-          true,
+          siguiente.permitirImpresoraPredeterminadaComoRespaldo,
           false,
           false,
           siguiente.contexto,
