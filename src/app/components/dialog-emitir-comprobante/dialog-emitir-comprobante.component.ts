@@ -47,6 +47,7 @@ import { ReprintFormat, ReprintFormatService } from 'src/app/services/reprint-fo
 import { PagoCuentaOnlinePendiente } from 'src/app/models/mesa-cliente.models';
 import { MesaClienteService } from 'src/app/services/mesa-cliente.service';
 import { prefijoTelefonoPorPais, telefonoComprobante } from './telefono-comprobante';
+import { DeviceIdentifierService } from 'src/app/services/device-identifier.service';
 
 
 @Component({
@@ -145,6 +146,7 @@ export class DialogEmitirComprobanteComponent implements OnInit {
     private ventaDirectaService: VentaDirectaService,
     private reprintFormat: ReprintFormatService,
     private mesaClienteService: MesaClienteService,
+    private deviceIdentifier: DeviceIdentifierService,
   ) {
     this.dataSourcePago = new MatTableDataSource([]);
     this.nuevoRegistro.Tarjeta = new Tarjeta();
@@ -988,7 +990,7 @@ export class DialogEmitirComprobanteComponent implements OnInit {
 
     for (const element of listImpresionDTO) {
       const printerName = element.NombreImpresora;
-      const success = await this.qzTrayService.printPDF(element.Documento, printerName);
+      const success = await this.qzTrayService.printPDF(element.Documento, printerName, false);
       if (success) {
         contador += 1;
       }
@@ -1317,6 +1319,7 @@ export class DialogEmitirComprobanteComponent implements OnInit {
         Cliente: usarClienteGenerico ? null : this.cliente,
         CorreoComprobante: this.form.get('cliente.correo')?.value?.trim() || null,
         TelefonoComprobante: this.telefonoComprobante(),
+        IdentificadorDispositivo: this.deviceIdentifier.getIdentifier(),
         Detalles: (this.pedidoCab.ListaPedidoDet ?? []).map(detalle => ({
           IdProducto: detalle.Producto.IdProducto,
           Cantidad: detalle.Cantidad,
@@ -1351,6 +1354,7 @@ export class DialogEmitirComprobanteComponent implements OnInit {
         confirmarEmisionSinConfiguracionSunat,
         this.form.get('cliente.correo')?.value?.trim() || null,
         this.telefonoComprobante(),
+        this.deviceIdentifier.getIdentifier(),
       ).toPromise();
     }
     if (resultGenerateComprobante.Success) {

@@ -72,6 +72,16 @@ export class EstacionService {
     );
   }
 
+  assignTrialRegister(
+    identificadorUnico: string,
+    tipoDispositivo: DispositivoTipoEnum,
+  ): Observable<ApiResponse<Estacion | null>> {
+    return this.http.post<ApiResponse<Estacion | null>>(
+      this.basePath + '/dispositivo/caja-prueba',
+      { Tipo: 2, IdentificadorUnico: identificadorUnico, TipoDispositivo: tipoDispositivo },
+    );
+  }
+
   assignAvailableDevice(
     tipo: number,
     identificadorUnico: string,

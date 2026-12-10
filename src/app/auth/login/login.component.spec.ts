@@ -1,6 +1,6 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { FormBuilder } from '@angular/forms';
-import { of } from 'rxjs';
+import { of, Subject } from 'rxjs';
 
 import { LoginComponent } from './login.component';
 
@@ -67,6 +67,10 @@ describe('LoginComponent - progreso del retorno de Keycloak', () => {
       {} as any,
       {} as any,
       textCatalog as any,
+      {} as any,
+      {} as any,
+      {} as any,
+      {} as any,
     );
   });
 
@@ -184,5 +188,130 @@ describe('LoginComponent - progreso del retorno de Keycloak', () => {
     };
 
     expect((component as any).isConfigValid(configuracion)).toBeTrue();
+  });
+});
+
+
+describe('LoginComponent - vinculación de caja en prueba', () => {
+  let component: LoginComponent;
+  let stationService: any;
+  let identifier: any;
+  let storage: any;
+  let realtime: any;
+  let auth: any;
+  let sessionService: any;
+  let configService: any;
+  let dialog: any;
+  let licencia: any;
+
+  beforeEach(() => {
+    stationService = jasmine.createSpyObj('stationService', ['assignTrialRegister', 'getAll']);
+    stationService.assignTrialRegister.and.returnValue(of({ Success: true, Data: null }));
+    stationService.getAll.and.returnValue(of({ Success: true, Data: [] }));
+    identifier = jasmine.createSpyObj('identifier', [
+      'getIdentifier', 'generateIdentifier', 'saveIdentifier', 'markStationLinkConfirmed',
+    ]);
+    identifier.getIdentifier.and.returnValue('');
+    identifier.generateIdentifier.and.returnValue('equipo-123');
+    storage = jasmine.createSpyObj('storage', ['setCurrentSession', 'removeCurrentSession']);
+    realtime = jasmine.createSpyObj('realtime', ['restart']);
+    auth = jasmine.createSpyObj('auth', ['getRoles', 'buildUsuarioFromToken']);
+    auth.getRoles.and.returnValue(['admin']);
+    auth.buildUsuarioFromToken.and.returnValue({ TipoCompu: 0 });
+    sessionService = jasmine.createSpyObj('sessionService', ['registrarAhora']);
+    sessionService.registrarAhora.and.resolveTo();
+    licencia = jasmine.createSpyObj('licencia', ['obtenerEstado']);
+    licencia.obtenerEstado.and.returnValue(of({ licencia: { Estado: 'EnPrueba' } }));
+    configService = jasmine.createSpyObj('configService', ['get']);
+    dialog = jasmine.createSpyObj('dialog', ['open']);
+    component = new LoginComponent(
+      dialog, { show() {}, hide() {} } as any,
+      { begin: () => ({ update() {}, close() {} }) } as any,
+      new FormBuilder(), { navigateByUrl: () => Promise.resolve(true) } as any,
+      { snapshot: { queryParamMap: { get: () => null } } } as any,
+      auth, {} as any, storage, stationService, {} as any,
+      { showWarning() {} } as any, {} as any, configService, {} as any,
+      {} as any, sessionService,
+      { get: (key: string) => key, setCulture() {} } as any,
+      identifier, { getDeviceType: () => 1 } as any, realtime, licencia,
+    );
+    spyOn<any>(component, 'inicializarCulturaUsuario');
+    spyOn<any>(component, 'ensureConfigThenNavigate').and.callFake(
+      (_target: string, callback?: () => void) => callback?.(),
+    );
+    spyOn<any>(component, 'navegarTrasLogin').and.resolveTo();
+  });
+
+  it('vincula el dispositivo y abre caja al recibir una asignación', async () => {
+    stationService.assignTrialRegister.and.returnValue(of({ Success: true, Data: { Tipo: 2 } }));
+    await (component as any).completarSesion(
+      { token: 'token', refreshToken: 'refresh' },
+      { TenantId: 'tenant', Sucursal: 'sucursal', Cultura: 'es-PE' },
+    );
+    expect(identifier.saveIdentifier).toHaveBeenCalledWith('equipo-123');
+    expect(identifier.markStationLinkConfirmed).toHaveBeenCalledWith('equipo-123');
+    expect(realtime.restart).toHaveBeenCalled();
+    expect((component as any).navegarTrasLogin).toHaveBeenCalledWith('/caja');
+  });
+
+  it('sin asignación conserva el flujo existente y no guarda identificador', async () => {
+    await (component as any).completarSesion(
+      { token: 'token', refreshToken: 'refresh' },
+      { TenantId: 'tenant', Sucursal: 'sucursal', Cultura: 'es-PE' },
+    );
+    expect(identifier.saveIdentifier).not.toHaveBeenCalled();
+    expect((component as any).navegarTrasLogin).toHaveBeenCalledWith('/dashboard');
+  });
+
+  it('no intenta vincular una caja fuera de la prueba', async () => {
+    licencia.obtenerEstado.and.returnValue(of({ licencia: { Estado: 'Activa' } }));
+    await (component as any).completarSesion(
+      { token: 'token', refreshToken: 'refresh' },
+      { TenantId: 'tenant', Sucursal: 'sucursal', Cultura: 'es-PE' },
+    );
+    expect(stationService.assignTrialRegister).not.toHaveBeenCalled();
+    expect((component as any).ensureConfigThenNavigate).toHaveBeenCalledWith('/dashboard');
+  });
+
+  it('espera a que se guarde la configuración inicial antes de vincular', async () => {
+    const cierre = new Subject<boolean>();
+    configService.get.and.returnValue(of({ IdConfig: 0 }));
+    dialog.open.and.returnValue({ afterClosed: () => cierre.asObservable() });
+    (component as any).ensureConfigThenNavigate.and.callThrough();
+    stationService.assignTrialRegister.and.returnValue(of({ Success: true, Data: { Tipo: 2 } }));
+    await (component as any).completarSesion(
+      { token: 'token', refreshToken: 'refresh' },
+      { TenantId: 'tenant', Sucursal: 'sucursal', Cultura: 'es-PE' },
+    );
+    expect(dialog.open).toHaveBeenCalled();
+    expect(stationService.assignTrialRegister).not.toHaveBeenCalled();
+    cierre.next(true);
+    await Promise.resolve();
+    await Promise.resolve();
+    expect(stationService.assignTrialRegister).toHaveBeenCalled();
+    expect((component as any).navegarTrasLogin).toHaveBeenCalledWith('/caja');
+  });
+
+  it('sin vinculación y con identificador conserva el destino habitual del cajero', async () => {
+    auth.getRoles.and.returnValue(['caja']);
+    auth.buildUsuarioFromToken.and.returnValue({ TipoCompu: 2 });
+    component.CurrentIP = 'equipo-actual';
+    await (component as any).completarSesion(
+      { token: 'token', refreshToken: 'refresh' },
+      { TenantId: 'tenant', Sucursal: 'sucursal', Cultura: 'es-PE' },
+    );
+    expect(stationService.getAll).toHaveBeenCalled();
+    expect((component as any).navegarTrasLogin).toHaveBeenCalledWith('/dashboard');
+  });
+
+  it('no intenta vincular una caja para el mozo', async () => {
+    auth.getRoles.and.returnValue(['mozo']);
+    auth.buildUsuarioFromToken.and.returnValue({ TipoCompu: 1 });
+    component.CurrentIP = 'equipo-mozo';
+    await (component as any).completarSesion(
+      { token: 'token', refreshToken: 'refresh' },
+      { TenantId: 'tenant', Sucursal: 'sucursal', Cultura: 'es-PE' },
+    );
+    expect(stationService.assignTrialRegister).not.toHaveBeenCalled();
   });
 });

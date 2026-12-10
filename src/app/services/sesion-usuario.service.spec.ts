@@ -6,6 +6,7 @@ import { Usuario } from '../models/usuario.models';
 import { DeviceIdentifierService } from './device-identifier.service';
 import { SesionUsuarioService } from './sesion-usuario.service';
 import { StorageService } from './storage.service';
+import { LicenciaTenantService } from './licencia-tenant.service';
 
 describe('SesionUsuarioService', () => {
   let http: jasmine.SpyObj<HttpClient>;
@@ -13,6 +14,7 @@ describe('SesionUsuarioService', () => {
   let deviceIdentifier: jasmine.SpyObj<DeviceIdentifierService>;
   let session: Session;
   let service: SesionUsuarioService;
+  let licencia: jasmine.SpyObj<LicenciaTenantService>;
 
   beforeEach(() => {
     http = jasmine.createSpyObj<HttpClient>('HttpClient', ['post', 'delete']);
@@ -26,8 +28,9 @@ describe('SesionUsuarioService', () => {
     storage.getCurrentSession.and.returnValue(session);
     storage.getCurrentToken.and.returnValue(session.Token);
     deviceIdentifier.getIdentifier.and.returnValue('est-1');
+    licencia = jasmine.createSpyObj<LicenciaTenantService>('LicenciaTenantService', ['inicializarConLicencia']);
     service = new SesionUsuarioService(
-      http, storage, deviceIdentifier, new NgZone({ enableLongStackTrace: false }),
+      http, storage, deviceIdentifier, new NgZone({ enableLongStackTrace: false }), licencia,
     );
     spyOn<any>(service, 'conectar').and.resolveTo();
   });
@@ -42,6 +45,29 @@ describe('SesionUsuarioService', () => {
     await Promise.resolve();
 
     expect(http.post).toHaveBeenCalledTimes(1);
+  });
+
+  it('reutiliza la licencia recibida en el registro de sesión', async () => {
+    const datos = { Estado: 'EnPrueba', PlanCodigo: 'INTEGRAL', PlanNombre: 'Integral', Caracteristicas: [] };
+    http.post.and.returnValue(of({ Data: { Licencia: datos } } as any));
+    await service.registrarAhora(true);
+    expect(licencia.inicializarConLicencia).toHaveBeenCalledWith(datos);
+    expect(http.post).toHaveBeenCalledTimes(1);
+  });
+
+  it('no inicia la sesión cuando se exige una prueba y no está vigente', async () => {
+    http.post.and.returnValue(of({ Data: { Licencia: null } } as any));
+    await expectAsync(service.registrarAhora(true)).toBeRejectedWithError(
+      'PRUEBA_NO_VIGENTE_PARA_DISPOSITIVO',
+    );
+    expect((service as any).conectar).not.toHaveBeenCalled();
+    expect(licencia.inicializarConLicencia).not.toHaveBeenCalled();
+  });
+
+  it('mantiene la consulta habitual de licencia si el servidor no la incluye', async () => {
+    http.post.and.returnValue(of({ Data: { SesionAnteriorCerrada: false } } as any));
+    await service.registrarAhora();
+    expect(licencia.inicializarConLicencia).not.toHaveBeenCalled();
   });
 
   it('permite reintentar si el registro falla', async () => {

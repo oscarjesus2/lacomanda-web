@@ -7,6 +7,8 @@ import { environment } from 'src/environments/environment';
 import { DeviceIdentifierService } from './device-identifier.service';
 import { StorageService } from './storage.service';
 import { Session } from '../models/session.models';
+import { LicenciaTenant } from '../models/licencia-tenant.models';
+import { LicenciaTenantService } from './licencia-tenant.service';
 
 interface SesionCerradaMessage {
   mensaje?: string;
@@ -29,6 +31,7 @@ export class SesionUsuarioService {
     private readonly storage: StorageService,
     private readonly deviceIdentifier: DeviceIdentifierService,
     private readonly zone: NgZone,
+    private readonly licencia: LicenciaTenantService,
   ) {}
 
   /** Escucha el cierre; el registro ocurre al completar el login. */
@@ -55,7 +58,7 @@ export class SesionUsuarioService {
   }
 
   /** Completa el registro antes de que el login consulte otros endpoints protegidos. */
-  async registrarAhora(): Promise<void> {
+  async registrarAhora(requierePruebaActiva = false): Promise<void> {
     const session = this.storage.getCurrentSession();
     if (!session?.Token) return;
     if (this.sesionRegistrada === session) {
@@ -65,7 +68,7 @@ export class SesionUsuarioService {
 
     if (this.registroPendiente) return this.registroPendiente;
 
-    this.registroPendiente = this.registrar(session);
+    this.registroPendiente = this.registrar(session, requierePruebaActiva);
     try {
       await this.registroPendiente;
     } finally {
@@ -73,14 +76,24 @@ export class SesionUsuarioService {
     }
   }
 
-  private async registrar(session: Session): Promise<void> {
-    await firstValueFrom(
-      this.http.post(`${environment.apiUrl}/usuario/me/sesion`, {
-        IdentificadorEstacion: this.deviceIdentifier.getIdentifier() || null,
-      }),
+  private async registrar(session: Session, requierePruebaActiva: boolean): Promise<void> {
+    const response = await firstValueFrom(
+      this.http.post<{ Data?: { Licencia?: LicenciaTenant | null } }>(
+        environment.apiUrl + '/usuario/me/sesion',
+        {
+          IdentificadorEstacion: this.deviceIdentifier.getIdentifier() || null,
+          RequierePruebaActiva: requierePruebaActiva,
+        },
+      ),
     );
+    if (requierePruebaActiva && response?.Data?.Licencia?.Estado !== 'EnPrueba') {
+      throw new Error('PRUEBA_NO_VIGENTE_PARA_DISPOSITIVO');
+    }
     if (this.storage.getCurrentSession() !== session) return;
 
+    if (response?.Data && Object.prototype.hasOwnProperty.call(response.Data, 'Licencia')) {
+      this.licencia.inicializarConLicencia(response.Data.Licencia ?? null);
+    }
     this.sesionRegistrada = session;
 
     // Quien acaba de entrar sabe que ha entrado: el aviso es para el equipo

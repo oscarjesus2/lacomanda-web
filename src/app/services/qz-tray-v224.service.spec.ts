@@ -154,3 +154,46 @@ describe('QzTrayV224Service - cola persistente del backend', () => {
     );
   });
 });
+
+describe('QzTrayV224Service - impresora de comprobantes', () => {
+  it('no envía el comprobante a la predeterminada si falta la impresora configurada', async () => {
+    const anterior = (window as any).qz;
+    const predeterminada = jasmine.createSpy('getDefault').and.resolveTo('OTRA IMPRESORA');
+    (window as any).qz = {
+      printers: { find: () => Promise.resolve(['OTRA IMPRESORA']), getDefault: predeterminada },
+      configs: { create: (nombre: string) => nombre },
+      print: () => Promise.reject(new Error('Printer not found')),
+    };
+    try {
+      const service = Object.create(QzTrayV224Service.prototype) as QzTrayV224Service;
+      (service as any).impresorasInstaladas = new Map();
+      spyOn(service, 'connect').and.resolveTo();
+      spyOn(service, 'disconnect').and.resolveTo();
+      const encolar = spyOn<any>(service, 'encolar');
+      spyOn(console, 'error');
+
+      const impreso = await service.printPDF('JVBERi0xLjQ=', 'CAJA 1', false);
+
+      expect(impreso).toBeFalse();
+      expect(predeterminada).not.toHaveBeenCalled();
+      expect(encolar).toHaveBeenCalledWith('JVBERi0xLjQ=', 'CAJA 1', false, undefined);
+    } finally {
+      (window as any).qz = anterior;
+    }
+  });
+
+  it('conserva el destino estricto al reintentar un comprobante', async () => {
+    const service = Object.create(QzTrayV224Service.prototype) as QzTrayV224Service;
+    (service as any).pendientes = [{
+      documento: 'JVBERi0xLjQ=', impresora: 'CAJA 1',
+      permitirImpresoraPredeterminadaComoRespaldo: false,
+    }];
+    const imprimir = spyOn(service, 'printPDF').and.resolveTo(false);
+    spyOn(service, 'disconnect').and.resolveTo();
+    spyOn<any>(service, 'programarReintento');
+
+    await (service as any).vaciarCola();
+
+    expect(imprimir).toHaveBeenCalledWith('JVBERi0xLjQ=', 'CAJA 1', false, false, false, undefined);
+  });
+});

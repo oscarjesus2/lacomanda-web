@@ -42,6 +42,7 @@
     </section>
 
     <div class="device-printer-toolbar">
+      <button mat-stroked-button type="button" (click)="personalizarComanda()"><mat-icon>tune</mat-icon>{{ 'ticketFormatTitle' | tenantText }}</button>
       <button mat-raised-button color="primary" (click)="nuevo()">
         <mat-icon>add</mat-icon>
         {{ 'newPrintArea' | tenantText }}

@@ -9,6 +9,7 @@ export class Estacion {
   IdCaja: number;
   Tipo: EstacionTipoEnum;
   IdsAreasPreparacion: number[] = [];
+  IdAreaImpresionComprobante: number | null = null;
 }
 
 export interface EstacionDescargaStock {

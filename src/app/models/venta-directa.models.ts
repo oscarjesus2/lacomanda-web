@@ -49,6 +49,7 @@ export interface EmitirVentaDirectaRequest {
   Cliente: Cliente | null;
   CorreoComprobante?: string | null;
   TelefonoComprobante?: string | null;
+  IdentificadorDispositivo?: string | null;
   Detalles: VentaDirectaDetalle[];
   Pagos: VentaDirectaPago[];
 }
