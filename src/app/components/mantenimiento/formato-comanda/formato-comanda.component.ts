@@ -14,6 +14,7 @@ export class FormatoComandaComponent implements OnInit, OnDestroy {
   formato: FormatoComanda = { ...FORMATO_COMANDA_PREDETERMINADO };
   fuentes: string[] = [];
   verdanaDisponible = true;
+  fuenteGuardadaAnterior: string | null = null;
   cargando = true;
   errorCarga = false;
   guardando = false;
@@ -52,6 +53,10 @@ export class FormatoComandaComponent implements OnInit, OnDestroy {
         this.formato = { ...response.formato.Data };
         this.verdanaDisponible = response.fuentes.Data.some(fuente => fuente.toLowerCase() === 'verdana');
         this.fuentes = this.verdanaDisponible ? response.fuentes.Data : ['Verdana', ...response.fuentes.Data];
+        this.fuenteGuardadaAnterior = this.fuentes.includes(this.formato.Fuente) ? null : this.formato.Fuente;
+        if (this.fuenteGuardadaAnterior) {
+          this.fuentes = [...this.fuentes, this.fuenteGuardadaAnterior];
+        }
         this.cargando = false;
         this.cambiar();
       },

@@ -3,6 +3,7 @@ import { TenantTextKey } from './tenant-texts.en';
 export const ES_TEXTS: Record<TenantTextKey, string> = {
   ticketFormatTitle: 'Personalizar comanda',
   ticketFontFallback: ' (predeterminada; puede usar una fuente sustituta)',
+  ticketPreviouslySavedFont: ' (configurada anteriormente; puede usar una fuente sustituta)',
   ticketFormatHelp: 'Elige la letra y los tamaños. Estos ajustes se aplicarán a las comandas de este negocio.',
   ticketFont: 'Tipo de letra',
   ticketTextSize: 'Datos del pedido y productos',

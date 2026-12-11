@@ -9,7 +9,7 @@
       <mat-form-field appearance="outline">
         <mat-label>{{ 'ticketFont' | tenantText }}</mat-label>
         <mat-select name="fuente" [(ngModel)]="formato.Fuente" (ngModelChange)="cambiar()" required>
-          <mat-option *ngFor="let fuente of fuentes" [value]="fuente">{{ fuente }}<span *ngIf="fuente === 'Verdana' && !verdanaDisponible">{{ 'ticketFontFallback' | tenantText }}</span></mat-option>
+          <mat-option *ngFor="let fuente of fuentes" [value]="fuente">{{ fuente }}<span *ngIf="fuente === 'Verdana' && !verdanaDisponible">{{ 'ticketFontFallback' | tenantText }}</span><span *ngIf="fuente === fuenteGuardadaAnterior">{{ 'ticketPreviouslySavedFont' | tenantText }}</span></mat-option>
         </mat-select>
       </mat-form-field>
       <mat-form-field appearance="outline">
