@@ -1,6 +1,7 @@
 export const EN_TEXTS = {
   ticketFormatTitle: 'Customize order ticket',
   ticketFontFallback: ' (default; a substitute font may be used)',
+  ticketPreviouslySavedFont: ' (previously configured; a substitute font may be used)',
   ticketFormatHelp: 'Choose the font and sizes. These settings apply to order tickets for this business.',
   ticketFont: 'Font',
   ticketTextSize: 'Order details and products',
