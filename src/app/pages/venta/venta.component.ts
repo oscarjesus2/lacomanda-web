@@ -110,6 +110,8 @@ import { DialogConciliarCobrosOnlineComponent } from 'src/app/components/dialog-
 import { CobrosOnlineSinPedidoService } from 'src/app/services/cobros-online-sin-pedido.service';
 import { CocinaService } from 'src/app/services/cocina.service';
 import { DialogEmitirVentaComponent } from 'src/app/components/dialog-emitir-venta/dialog-emitir-venta.component';
+import { FichaTablero, MovimientoTablero } from './editor-tablero-caja.component';
+import { Color } from '../../models/color.models';
 
 @Component({
   selector: 'app-venta',
@@ -195,6 +197,82 @@ export class VentaComponent implements OnInit, AfterViewInit, OnDestroy {
     return (this.listaEspaciosTotal ?? []).filter(espacio =>
       espacio.Numero > 0 && espacio.Visible !== false && this.estadoTableroEspacio(espacio) === estado
     ).length;
+  }
+
+  get contextoEdicionTablero(): string | null {
+    if (!this.isAdmin || this.isModoMozo || this.actualizandoVista || this.isLoadingEspacios
+      || this.errorCargaInicial || this.mostrandoPendientesCobro || this.esPedidoPendienteCobro
+      || this.aplicarFiltroCambioEspacio || this.aplicarFiltroUnirEspacio
+      || this.aplicarFiltroTrasladarAEspacio || this.aplicarFiltroTrasladoProducto) return null;
+    if (this.MostrarOcultarPanelProducto && this.procesarPedido && !this.isPanelProductoDisabled && this.selectedItemSubFamilia) {
+      return `producto/${this.idCanalVentaSelected}/${this.selectedItemSubFamilia.IdFamilia}/${this.selectedItemSubFamilia.IdSubFamilia}`;
+    }
+    if (this.MostrarOcultarPanelEspacio && this.idCanalVentaSelected === CanalVentaEnum.ESPACIO
+      && !this.mesaSeleccionada && !this.procesarPedido && this.ambienteActual) {
+      return `mesa/${this.ambienteActual.IdAmbiente}`;
+    }
+    return null;
+  }
+
+  aplicarMovimientoTablero({ ficha, posicion }: MovimientoTablero): void {
+    if (ficha.mesa) {
+      const mesa = ficha.mesa;
+      const espacios = this.listaEspaciosTotal.filter(e => e.IdAmbiente === mesa.IdAmbiente);
+      this.moverFicha(espacios, espacios.find(e => e.IdEspacio === mesa.IdEspacio),
+        posicion, e => !e.IdEspacio);
+      if (this.ambienteActual?.IdAmbiente === mesa.IdAmbiente) void this.MostrarEspacios_x_Ambiente(this.ambienteActual);
+    } else {
+      const producto = ficha.producto;
+      const productos = this.listProducts.filter(p => p.IdFamilia === producto.IdFamilia && p.IdSubFamilia === producto.IdSubFamilia);
+      this.moverFicha(productos, productos.find(p => p.IdProducto === producto.IdProducto),
+        posicion, p => !p.IdProducto);
+      this.actualizarProductosVisibles();
+    }
+  }
+
+  private moverFicha<T extends { Posicion: number }>(
+    tablero: T[], ficha: T | undefined, destino: number, esHueco: (item: T) => boolean
+  ): void {
+    if (!ficha || ficha.Posicion === destino) return;
+    const hueco = tablero.find(item => item.Posicion === destino && esHueco(item));
+    if (hueco) hueco.Posicion = ficha.Posicion;
+    ficha.Posicion = destino;
+  }
+
+  aplicarColorTablero({ producto, color }: { producto: Producto; color: Color }): void {
+    const actual = this.listProducts.find(p => p.IdProducto === producto.IdProducto);
+    if (actual) Object.assign(actual, {
+      IdColor: color.IdColor, R: color.Rgb1, G: color.Rgb2, B: color.Rgb3,
+      Color: `rgb(${color.Rgb1}, ${color.Rgb2}, ${color.Rgb3})`
+    });
+    this.actualizarProductosVisibles();
+  }
+
+  async recargarTablero(ficha: FichaTablero): Promise<void> {
+    try {
+      if (ficha.mesa) {
+        const respuesta = await firstValueFrom(this.espaciosService.GetAllEspaciosConPedidos());
+        if (respuesta.Success) {
+          this.listaEspaciosTotal = respuesta.Data;
+          if (this.ambienteActual) await this.MostrarEspacios_x_Ambiente(this.ambienteActual);
+        }
+      } else {
+        const respuesta = await firstValueFrom(this.productService.getAllProductosTablero());
+        if (respuesta.Success) {
+          this.listProducts = respuesta.Data;
+          this.actualizarProductosVisibles();
+        }
+      }
+    } catch {
+      // El editor ya muestra el error de guardado y la vista conserva los últimos datos.
+    }
+  }
+
+  private actualizarProductosVisibles(): void {
+    const subfamilia = this.selectedItemSubFamilia;
+    if (!subfamilia) return;
+    this.listProducts_x_SubFamilia = this.listProducts.filter(p => p.IdFamilia === subfamilia.IdFamilia
+      && p.IdSubFamilia === subfamilia.IdSubFamilia && p.Posicion > 0).sort((a, b) => a.Posicion - b.Posicion);
   }
 
   posicionEnTablero(posicion: number): string | null {
@@ -1733,8 +1811,7 @@ export class VentaComponent implements OnInit, AfterViewInit, OnDestroy {
     this.spinnerService.show();
     this.selectedItemSubFamilia = oSubFamilia;
     this.IdSubFamila = oSubFamilia.IdSubFamilia;
-    console.log(this.listProducts);
-    this.listProducts_x_SubFamilia = this.listProducts.filter(x => x.IdSubFamilia === oSubFamilia.IdSubFamilia && x.Posicion > 0);
+    this.actualizarProductosVisibles();
     //this.GridListaPedidoDetProducto.data = this.ListaPedidoDetProducto.filter(x=> x.IdSubFamilia===subFamiliaId);
     this.spinnerService.hide();
   }
@@ -3515,6 +3592,7 @@ export class VentaComponent implements OnInit, AfterViewInit, OnDestroy {
           const response = await lastValueFrom(this.productService.getAllProductosTablero());
           if (!response?.Success || !Array.isArray(response.Data)) throw new Error('productos');
           this.listProducts = response.Data;
+          this.actualizarProductosVisibles();
         })(),
         (async () => {
           const response = await lastValueFrom(this.pedidoService.ObtenerPedidosByIdTurno(this.turnoAbierto.IdTurno));

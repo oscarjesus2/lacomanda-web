@@ -1,6 +1,11 @@
 import { TenantTextKey } from './tenant-texts.en';
 
 export const ES_TEXTS: Record<TenantTextKey, string> = {
+  moveBoardPosition: 'Cambiar posición en el tablero',
+  changeBoardColor: 'Cambiar de color',
+  chooseFreeBoardPosition: 'Elige una casilla libre',
+  boardNoColors: 'No hay colores configurados',
+  boardEditError: 'No se pudo completar el cambio en el tablero',
   ticketFormatTitle: 'Personalizar comanda',
   ticketFontFallback: ' (predeterminada; puede usar una fuente sustituta)',
   ticketPreviouslySavedFont: ' (configurada anteriormente; puede usar una fuente sustituta)',
