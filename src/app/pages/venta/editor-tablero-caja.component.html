@@ -1,0 +1,24 @@
+<span #ancla class="tablero-menu-ancla" aria-hidden="true"
+      [style.left.px]="punto.x" [style.top.px]="punto.y"
+      [matMenuTriggerFor]="acciones" [matMenuTriggerRestoreFocus]="false"></span>
+<mat-menu #acciones="matMenu">
+  <button mat-menu-item (click)="iniciarMovimiento()">
+    <mat-icon>open_with</mat-icon>{{ 'moveBoardPosition' | tenantText }}
+  </button>
+  <button *ngIf="ficha?.producto" mat-menu-item [matMenuTriggerFor]="paleta" (menuOpened)="cargarColores()">
+    <mat-icon>palette</mat-icon>{{ 'changeBoardColor' | tenantText }}
+  </button>
+</mat-menu>
+<mat-menu #paleta="matMenu">
+  <button *ngIf="!colores.length" mat-menu-item disabled>{{ (cargandoColores ? 'loading' : 'boardNoColors') | tenantText }}</button>
+  <button *ngFor="let color of colores" mat-menu-item (click)="cambiarColor(color)"
+          role="menuitemradio" [attr.aria-checked]="color.IdColor === ficha?.producto?.IdColor">
+    <mat-icon [style.color]="'rgb(' + color.Rgb1 + ',' + color.Rgb2 + ',' + color.Rgb3 + ')'">circle</mat-icon>
+    {{ color.Descripcion }} <span *ngIf="color.IdColor === ficha?.producto?.IdColor">✓</span>
+  </button>
+</mat-menu>
+<div *ngIf="moviendo as origen" class="tablero-edicion-aviso">
+  <span role="status"><strong>{{ origen.producto?.NombreCorto || (origen.mesa?.Descripcion + ' ' + origen.mesa?.Numero) }}</strong>
+    · {{ (guardando ? 'saving' : 'chooseFreeBoardPosition') | tenantText }}</span>
+  <button type="button" mat-stroked-button (click)="cancelar()" [disabled]="guardando">{{ 'cancel' | tenantText }}</button>
+</div>

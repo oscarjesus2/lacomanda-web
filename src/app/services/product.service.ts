@@ -29,6 +29,14 @@ export class ProductoService {
     getAllProductosTablero(): Observable<ApiResponse<Producto[]>> {
         return this.http.get<ApiResponse<Producto[]>>(this.basePath+ '/tablero');
     }
+
+    moverEnTablero(id: number, posicion: number): Observable<void> {
+        return this.http.put<void>(`${this.basePath}/${id}/tablero/posicion`, posicion);
+    }
+
+    cambiarColorEnTablero(id: number, idColor: number): Observable<void> {
+        return this.http.put<void>(`${this.basePath}/${id}/tablero/color`, idColor);
+    }
     
     guardarProducto(producto: ProductSave): Observable<any> {
         return this.http.post<any>(this.basePath, producto);

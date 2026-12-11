@@ -1719,3 +1719,21 @@ button:disabled {
 .solicitud-pendiente mat-icon {
   vertical-align: middle;
 }
+
+.tables-grid.tables-grid--spaces button.tablero-casilla-libre,
+.products-grid button.tablero-casilla-libre {
+  min-width: 0;
+  border: 2px dashed var(--color-primary);
+  border-radius: var(--radius-sm);
+  background: var(--color-surface-warm);
+  color: var(--color-primary-dark);
+  box-shadow: none;
+  font-weight: 600;
+}
+
+.tablero-casilla-libre:focus-visible,
+.tablero-origen:disabled {
+  outline: 3px solid var(--color-accent);
+  outline-offset: -3px;
+  opacity: 1;
+}

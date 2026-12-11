@@ -1,4 +1,9 @@
 export const EN_TEXTS = {
+  moveBoardPosition: 'Change board position',
+  changeBoardColor: 'Change color',
+  chooseFreeBoardPosition: 'Choose a free slot',
+  boardNoColors: 'No colors configured',
+  boardEditError: 'Could not complete the board change',
   ticketFormatTitle: 'Customize order ticket',
   ticketFontFallback: ' (default; a substitute font may be used)',
   ticketPreviouslySavedFont: ' (previously configured; a substitute font may be used)',

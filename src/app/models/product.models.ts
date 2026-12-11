@@ -14,6 +14,9 @@ export class Producto {
     public IdSubFamilia: number;
     public SubFamilia?: string;
     public Posicion: number;
+    public PosicionReservada?: boolean;
+    public Color: string;
+    public IdColor: number;
     public Precio: number;
     public R: number;
     public G: number;

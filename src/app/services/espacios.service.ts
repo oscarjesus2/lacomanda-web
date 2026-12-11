@@ -23,6 +23,10 @@ export class EspaciosService {
     return this.http.put<ApiResponse<Espacios>>(`${this.basePathMesas}/${mesa.IdEspacio}`, mesa);
   } 
 
+  moverEnTablero(id: number, posicion: number): Observable<void> {
+    return this.http.put<void>(`${this.basePathMesas}/${id}/tablero/posicion`, posicion);
+  }
+
   deleteEspacio(id: number): Observable<ApiResponse<boolean>> {
     return this.http.delete<ApiResponse<boolean>>(`${this.basePathMesas}/${id}`);
   }

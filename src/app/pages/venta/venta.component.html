@@ -687,6 +687,10 @@
       </button>
     </div>
 
+    <app-editor-tablero-caja #editorTablero [contexto]="contextoEdicionTablero"
+      (movimiento)="aplicarMovimientoTablero($event)" (colorCambiado)="aplicarColorTablero($event)"
+      (recargar)="recargarTablero($event)"></app-editor-tablero-caja>
+
     <!-- Alterna entre los espacios y los productos -->
     <ng-container *ngIf="!errorCargaInicial && !mostrandoPendientesCobro && MostrarOcultarPanelEspacio && (idCanalVentaSelected==canalVentaEnum.ESPACIO || aplicarFiltroTrasladarAEspacio)">
 
@@ -714,9 +718,17 @@
            [style.--spaces-grid-columns]="columnasTableroEspacios"
            [style.--spaces-grid-rows]="filasTableroEspacios">
         <ng-container *ngFor="let espacio of listaEspacios_x_Ambiente">
+        <button *ngIf="editorTablero.moviendo?.mesa && !espacio.IdEspacio" type="button" class="tablero-casilla-libre"
+          [style.grid-area]="posicionEnTablero(espacio.Posicion)" [disabled]="editorTablero.guardando"
+          [attr.aria-label]="('free' | tenantText) + ' · ' + ('position' | tenantText) + ' ' + espacio.Posicion"
+          (click)="editorTablero.mover(espacio.Posicion)">+ {{ espacio.Posicion }}</button>
         <button *ngIf="espacio.Numero > 0 && espacio.Visible !== false"
           type="button"
           class="space-card"
+          [appContextoTablero]="!!editorTablero.contexto && !editorTablero.moviendo"
+          (abrirContexto)="editorTablero.abrir({mesa: espacio}, $event)"
+          [disabled]="!!editorTablero.moviendo?.mesa"
+          [class.tablero-origen]="editorTablero.moviendo?.mesa?.IdEspacio === espacio.IdEspacio"
           [style.grid-area]="posicionEnTablero(espacio.Posicion)"
           [attr.title]="espacio.Descripcion + ' ' + espacio.Numero + ' · ' + etiquetaEstadoTableroEspacio(espacio) + ' · Posición ' + espacio.Posicion + (espacio.NombreEmpleado ? ' · ' + espacio.NombreEmpleado : '')"
           [ngClass]="'space-card--' + estadoTableroEspacio(espacio)"
@@ -828,19 +840,28 @@
                   && (listProducts?.length || 0) > 0
                   && (listProducts_x_SubFamilia?.length || 0) > 0"
          class="products-grid">
-      <button *ngFor="let producto of listProducts_x_SubFamilia"
+      <ng-container *ngFor="let producto of listProducts_x_SubFamilia">
+      <button *ngIf="editorTablero.moviendo?.producto && !producto.Visible; else fichaProducto" type="button"
+        class="tablero-casilla-libre" [disabled]="editorTablero.guardando || !!producto.IdProducto || producto.PosicionReservada"
+        [attr.aria-label]="((producto.IdProducto || producto.PosicionReservada ? 'occupied' : 'free') | tenantText) + ' · ' + ('position' | tenantText) + ' ' + producto.Posicion"
+        (click)="editorTablero.mover(producto.Posicion)">{{ producto.IdProducto || producto.PosicionReservada ? '—' : '+' }} {{ producto.Posicion }}</button>
+      <ng-template #fichaProducto><button
         type="button"
         class="product-card"
+        [appContextoTablero]="!!editorTablero.contexto && !editorTablero.moviendo && !!producto.IdProducto && producto.Visible"
+        (abrirContexto)="editorTablero.abrir({producto: producto}, $event)"
+        [class.tablero-origen]="!!producto.IdProducto && editorTablero.moviendo?.producto?.IdProducto === producto.IdProducto"
         [style.background-color]="getProductColor(producto.Color)"
         [style.visibility]="producto.Visible ? 'visible' : 'hidden'"
         [attr.title]="producto.Visible ? producto.NombreCorto : null"
         (click)="AgregarProducto(producto)"
-        [disabled]="isPanelProductoDisabled">
+        [disabled]="isPanelProductoDisabled || !!editorTablero.moviendo?.producto">
         <span class="product-card__content">
           <strong class="product-card__name">{{ producto.NombreCorto }}</strong>
           <span class="product-card__price">{{ getSimboloProducto(producto.IdMoneda) }} {{ producto.Precio | number:'1.2-2' }}</span>
         </span>
-      </button>
+      </button></ng-template>
+      </ng-container>
     </div>
 
     <!-- Fila AMBIENTES + Fila ACCIONES DE MESA -->

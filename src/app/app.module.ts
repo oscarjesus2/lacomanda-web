@@ -103,6 +103,8 @@ import { UsuariosMantenimientoComponent } from './components/mantenimiento/usuar
 import { AnulacionesComponent } from './pages/dashboard/anulaciones/anulaciones.component';
 import { EspaciosMantenimientoComponent } from './components/mantenimiento/espacios-mantenimiento/espacios-mantenimiento.component';
 import { PosicionSelectorDialogComponent } from './components/posicion-selector-dialog/posicion-selector-dialog.component';
+import { EditorTableroCajaComponent } from './pages/venta/editor-tablero-caja.component';
+import { ContextoTableroDirective } from './shared/contexto-tablero.directive';
 import { AmbienteMantenimientoComponent } from './components/mantenimiento/ambiente-mantenimiento/ambiente-mantenimiento.component';
 import { ProductoMantenimientoComponent } from './components/mantenimiento/producto-mantenimiento/producto-mantenimiento.component';
 import { ArticuloMantenimientoComponent } from './components/mantenimiento/articulo-mantenimiento/articulo-mantenimiento.component';
@@ -256,6 +258,8 @@ export const MY_DATE_FORMATS = {
     AnulacionesComponent,
     EspaciosMantenimientoComponent,
     PosicionSelectorDialogComponent,
+    EditorTableroCajaComponent,
+    ContextoTableroDirective,
     AmbienteMantenimientoComponent,
     ProductoMantenimientoComponent,
     ArticuloMantenimientoComponent,
