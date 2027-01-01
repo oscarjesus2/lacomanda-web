@@ -42,7 +42,7 @@
         </span>
       </div>
       <dl class="conciliacion-cobros-online__metadata">
-        <div><dt>Confirmado</dt><dd>{{ (cobro.PagadoUtc || cobro.CreadoUtc) | date:'medium' }}</dd></div>
+        <div><dt>Confirmado</dt><dd>{{ (cobro.PagadoUtc || cobro.CreadoUtc) | date:'dd/MM/yyyy HH:mm' }}</dd></div>
         <div><dt>Referencia</dt><dd>{{ cobro.Referencia || 'No disponible' }}</dd></div>
       </dl>
       <p class="conciliacion-cobros-online__error" *ngIf="cobro.ErrorDevolucion">

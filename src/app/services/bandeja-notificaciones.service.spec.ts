@@ -3,7 +3,7 @@ import { BandejaNotificacionesService } from './bandeja-notificaciones.service';
 import { NotificacionResumen } from '../models/notificacion.models';
 
 describe('BandejaNotificacionesService', () => {
-  const aviso = (id: string, leida: string | null = null): NotificacionResumen => ({
+  const aviso = (id: string, leida: string | Date | null = null): NotificacionResumen => ({
     Id: id, CodigoTipo: 'CESIA_STOCK', Titulo: 'Atención', Resumen: 'Previsión para cuatro horas',
     FechaUtc: '2026-10-15T12:00:00Z', LeidaUtc: leida,
   });
@@ -30,6 +30,21 @@ describe('BandejaNotificacionesService', () => {
     await operacion;
     expect(await firstValueFrom(servicio.pendientes$)).toBe(0);
     expect((await firstValueFrom(servicio.notificaciones$)).map(n => n.Id)).toEqual(['1', '4', '3']);
+  });
+
+  it('mueve la leída al momento aunque el interceptor haya convertido las fechas en Date', async () => {
+    const { servicio, http } = crear();
+    http.get.and.returnValue(of({ Success: true, Data: [aviso('1'), aviso('5'),
+      aviso('2', new Date('2026-10-10T12:00:00Z')), aviso('3', new Date('2026-10-11T12:00:00Z')),
+      aviso('4', new Date('2026-10-12T12:00:00Z'))] }));
+    await servicio.actualizar();
+    await servicio.marcarLeida('1');
+    expect(await firstValueFrom(servicio.pendientes$)).toBe(1);
+    await servicio.marcarLeida('5');
+    expect(await firstValueFrom(servicio.pendientes$)).toBe(0);
+    const ids = (await firstValueFrom(servicio.notificaciones$)).map(n => n.Id);
+    expect(ids).toHaveSize(3);
+    expect(ids).toEqual(jasmine.arrayWithExactContents(['1', '5', '4']));
   });
 
   it('fallo al marcar no pierde una pendiente', async () => {

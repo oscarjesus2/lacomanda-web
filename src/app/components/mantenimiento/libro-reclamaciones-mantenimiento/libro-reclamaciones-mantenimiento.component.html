@@ -8,7 +8,7 @@
     <aside class="libro-reclamaciones__list" *ngIf="reclamaciones.length; else empty">
       <button type="button" *ngFor="let reclamacion of reclamaciones" (click)="seleccionar(reclamacion)" [class.is-selected]="seleccionada?.Codigo === reclamacion.Codigo">
         <strong>{{ reclamacion.Tipo }} · {{ reclamacion.NombreConsumidor }}</strong>
-        <span>{{ reclamacion.RegistradaUtc | date:'medium' }}</span>
+        <span>{{ reclamacion.RegistradaUtc | date:'dd/MM/yyyy HH:mm' }}</span>
         <small>{{ reclamacion.Codigo }}</small>
       </button>
     </aside>

@@ -8,10 +8,10 @@
   <p *ngIf="errorLectura" role="alert">{{ 'notificationReadError' | tenantText }}</p>
   <ng-container *ngIf="detalle as detalle">
     <header><h1>{{ detalle.Notificacion.Titulo }}</h1><p>{{ detalle.Notificacion.Resumen }}</p>
-      <small>{{ detalle.Notificacion.FechaUtc | date:'medium' }}</small>
+      <small>{{ detalle.Notificacion.FechaUtc | date:'dd/MM/yyyy HH:mm' }}</small>
     </header>
     <section *ngIf="detalle.Stock as stock">
-      <p class="estimate-notice">{{ 'notificationStockSnapshot' | tenantText }} {{ stock.GeneradoUtc | date:'medium' }}</p>
+      <p class="estimate-notice">{{ 'notificationStockSnapshot' | tenantText }} {{ stock.GeneradoUtc | date:'dd/MM/yyyy HH:mm' }}</p>
       <p>{{ 'cesiaStockScope' | tenantText:{ hours: stock.HorasProyeccion } }}</p>
       <p *ngIf="stock.ConsumosSinConfiguracion > 0">{{ 'cesiaStockIncomplete' | tenantText }}</p>
       <article *ngFor="let alerta of stock.Alertas" class="stock-detail">

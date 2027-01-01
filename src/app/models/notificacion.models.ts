@@ -17,7 +17,8 @@ export interface NotificacionResumen {
   Titulo: string;
   Resumen: string;
   FechaUtc: string;
-  LeidaUtc: string | null;
+  // El interceptor HTTP convierte las fechas UTC recibidas en Date.
+  LeidaUtc: string | Date | null;
 }
 
 export interface NotificacionDetalle {

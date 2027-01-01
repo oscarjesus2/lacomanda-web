@@ -70,6 +70,12 @@ describe('Centro de notificaciones · plantilla real', () => {
     TestBed.inject(MatDialog).closeAll();
   });
 
+  it('muestra la fecha del aviso como día/mes/año', () => {
+    items.next([{ ...aviso('fecha'), FechaUtc: '2026-12-21T12:00:00Z' }]);
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('time').textContent).toMatch(/^21\/12\/2026 \d{2}:\d{2}$/);
+  });
+
   it('abrir desde la campana aplica el scroll interno en el MatDialog real', async () => {
     items.next(Array.from({ length: 20 }, (_, i) => aviso(`aviso-${i}`)));
     const dialog = TestBed.inject(MatDialog);
