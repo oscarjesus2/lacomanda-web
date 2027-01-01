@@ -99,7 +99,7 @@ export class BandejaNotificacionesService {
     this.revisionLectura++; // Una consulta anterior no puede devolverla a pendientes.
     // Solo moverla después de confirmar el guardado; conservar exactamente tres leídas.
     const lista = this.items.value.map(n => n.Id === id && !n.LeidaUtc ? { ...n, LeidaUtc: new Date().toISOString() } : n);
-    const leidas = lista.filter(n => n.LeidaUtc).sort((a, b) => b.LeidaUtc!.localeCompare(a.LeidaUtc!)).slice(0, 3);
+    const leidas = lista.filter(n => n.LeidaUtc).sort((a, b) => new Date(b.LeidaUtc!).getTime() - new Date(a.LeidaUtc!).getTime()).slice(0, 3);
     this.items.next([...lista.filter(n => !n.LeidaUtc), ...leidas]);
   }
 

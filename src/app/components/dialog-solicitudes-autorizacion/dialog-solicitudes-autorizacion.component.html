@@ -50,7 +50,7 @@
           <span class="request-type" *ngIf="aviso.CodigoTipo === 'CESIA_STOCK'">Cesia · {{ 'cesiaStockLabel' | tenantText }}</span>
           <h3>{{ aviso.Titulo }}</h3>
           <p>{{ aviso.Resumen }}</p>
-          <time>{{ aviso.FechaUtc | date:'short' }}</time>
+          <time>{{ aviso.FechaUtc | date:'dd/MM/yyyy HH:mm' }}</time>
         </div>
         <mat-icon aria-hidden="true">chevron_right</mat-icon>
       </a>

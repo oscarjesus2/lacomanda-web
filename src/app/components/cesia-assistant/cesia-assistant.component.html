@@ -40,7 +40,7 @@
         <p>{{ mensaje.texto }}</p>
         <ng-container *ngIf="mensaje.stock as stock">
           <ng-container *ngIf="stock.consulta as consulta">
-            <small class="cesia__stock-time">{{ 'cesiaStockUpdated' | tenantText }} {{ consulta.GeneradoUtc | date:'short' }}</small>
+            <small class="cesia__stock-time">{{ 'cesiaStockUpdated' | tenantText }} {{ consulta.GeneradoUtc | date:'dd/MM/yyyy HH:mm' }}</small>
             <p *ngIf="consulta.ConsumosSinConfiguracion > 0" class="cesia__stock-warning">{{ 'cesiaStockIncomplete' | tenantText }}</p>
             <button *ngIf="consulta.Alertas.length" type="button" class="cesia__stock-action"
               [attr.aria-expanded]="stock.expandido" (click)="stock.expandido = !stock.expandido">
